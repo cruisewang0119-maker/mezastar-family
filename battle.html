@@ -127,6 +127,12 @@
     font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);transition:.15s}
   #muteBtn:hover{border-color:var(--gold);transform:translateY(-1px)}
   #muteBtn.off{color:#8fa6d8;border-color:rgba(140,160,200,.4)}
+  /* 声音解锁提示（手机上 Web Audio 没跑起来时才出现） */
+  #soundHint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:210;
+    padding:14px 26px;border-radius:999px;font-size:16px;font-weight:900;cursor:pointer;
+    color:#2a1c00;background:linear-gradient(180deg,var(--gold),var(--gold2));border:none;
+    box-shadow:0 10px 28px rgba(255,159,28,.45);animation:soundPulse 1.4s ease-in-out infinite}
+  @keyframes soundPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
   /* 对手/已登记阵容面板 */
   .lineup{margin:10px 0 14px;padding:12px;border:1px solid rgba(255,212,81,.28);border-radius:14px;
     background:rgba(255,212,81,.05)}
@@ -499,17 +505,58 @@ function voice(key){
   if(VOICE_BUF[key]){ play(VOICE_BUF[key]); return; }
   loadVoice(key).then(play).catch(()=>{});
 }
-/* 第一次用户手势里预热：解锁音频通道 + 把 9 条语音都解码好（之后才会跟手） */
-let voiceWarmed = false;
-function warmVoice(){
-  if(voiceWarmed) return;
-  voiceWarmed = true;
-  if(acCtx()) VOICE_KEYS.forEach(k => { loadVoice(k).catch(()=>{}); });
+/* 音频解锁：手机浏览器（尤其 iOS Safari）必须在「完整的一次点击」里 resume，
+   而且 iOS 静音键会把 Web Audio 整段静音 —— 所以要：
+   ① 每次手势都重试 resume，直到 state==='running'（不能只试一次）
+   ② 借一个静音的 <audio> 把音频会话切成 playback，静音键开着也能出声
+   ③ 解不开就在界面上给个「点我开声音」的提示，别让人干猜 */
+let audioUnlocked = false;
+let silentEl = null;
+function unlockAudio(){
+  let running = false;
+  try{
+    const ctx = acCtx();
+    running = !!ctx && ctx.state === 'running';
+  }catch(e){}
+  /* iOS 静音键：播一个静音音频把 AVAudioSession 切成 playback */
+  try{
+    if(!silentEl){ silentEl = new Audio('assets/voice/silence.wav'); silentEl.loop = true; silentEl.volume = 0.001; }
+    const p = silentEl.play();
+    if(p && p.catch) p.catch(()=>{});
+  }catch(e){}
+  if(running) audioUnlocked = true;
+  preloadVoices();
+  showSoundHint(!audioUnlocked && !MUTED);
+  return running;
 }
-document.addEventListener('pointerdown', warmVoice, { once: true });
-document.addEventListener('touchstart', warmVoice, { once: true });
-document.addEventListener('keydown', warmVoice, { once: true });
-document.addEventListener('click', warmVoice, { once: true });
+let voicesPreloaded = false;
+function preloadVoices(){
+  if(voicesPreloaded) return;
+  voicesPreloaded = true;
+  VOICE_KEYS.forEach(k => { loadVoice(k).catch(()=>{}); });
+}
+/* 手势：每次都调，直到真的跑起来（带 once 会漏掉 iOS 的第一次 touchstart） */
+['pointerdown','touchstart','touchend','mousedown','click','keydown'].forEach(ev =>
+  document.addEventListener(ev, () => { if(!audioUnlocked) unlockAudio(); }, {passive:true}));
+/* 切回前台时也补一次（iOS 挂起过 context 的情况） */
+document.addEventListener('visibilitychange', () => { if(!document.hidden && !audioUnlocked) unlockAudio(); });
+
+function showSoundHint(on){
+  let b = document.getElementById('soundHint');
+  if(!on){ if(b) b.remove(); return; }
+  if(b) return;
+  b = document.createElement('button');
+  b.id = 'soundHint';
+  b.textContent = '🔊 点这里开启声音';
+  b.onclick = (e) => {
+    e.stopPropagation();
+    unlockAudio();
+    try{ acCtx(); }catch(err){}
+    sfxConfirm();
+    setTimeout(() => showSoundHint(!audioUnlocked && !MUTED), 400);
+  };
+  document.body.appendChild(b);
+}
 function sfxDodge(){ burst(.16,.05); slide(900,2100,.18,'sine',.05); tone(1500,.05,'sine',.035,.16); voice('dodge'); }
 function sfxCrit(){ burst(.22,.11); slide(1200,180,.28,'sawtooth',.075); tone(2100,.06,'square',.05,.02); tone(2700,.08,'square',.045,.10); voice('crit'); }
 function sfxHit(){ burst(.14,.075); slide(420,160,.18,'square',.045); }
@@ -527,7 +574,7 @@ function toggleMute(){
   localStorage.setItem('mezastar_mute', MUTED ? '1' : '0');
   const b = document.getElementById('muteBtn');
   if(b){ b.textContent = MUTED ? '🔇 音效关' : '🔊 音效开'; b.classList.toggle('off', MUTED); }
-  if(!MUTED) sfxConfirm();
+  if(!MUTED){ unlockAudio(); sfxConfirm(); }
 }
 (function initMuteBtn(){
   const b = document.getElementById('muteBtn');
