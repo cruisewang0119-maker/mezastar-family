@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宝可梦明耀之星 · 全家福</title>
+<style>
+  :root{
+    --bg1:#070b26; --bg2:#131a4a; --bg3:#2a1b58;
+    --gold:#ffd451; --gold2:#ff9f1c;
+    --ink:#eef1ff; --muted:#9aa3d0;
+    --panel:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg1);color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;}
+  body{
+    background:
+      radial-gradient(1200px 700px at 12% -8%, #3b2a86 0%, transparent 60%),
+      radial-gradient(1000px 600px at 88% 0%, #16407a 0%, transparent 55%),
+      radial-gradient(900px 900px at 50% 120%, #4a1f6b 0%, transparent 60%),
+      linear-gradient(180deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  #stars{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.9}
+  .wrap{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:28px 20px 80px}
+
+  header.hero{text-align:center;padding:18px 0 10px}
+  .logo{font-size:clamp(26px,4.4vw,46px);font-weight:900;letter-spacing:2px;
+    background:linear-gradient(180deg,#fff 10%,var(--gold) 55%,var(--gold2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 30px rgba(255,212,81,.25);}
+  .sub{margin-top:8px;color:var(--muted);font-size:14px;letter-spacing:1px}
+  .counter{margin-top:14px;display:inline-flex;gap:10px;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:8px 18px;font-size:14px;backdrop-filter:blur(8px)}
+  .counter b{color:var(--gold);font-size:18px}
+  .counter .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);opacity:.7}
+
+  .toolbar{position:sticky;top:0;z-index:20;margin:22px 0 16px;padding:12px;
+    background:rgba(9,12,40,.82);backdrop-filter:blur(14px);
+    border:1px solid var(--line);border-radius:18px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=search]{flex:1 1 220px;min-width:180px;padding:11px 16px;border-radius:12px;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:15px;outline:none}
+  input[type=search]:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,212,81,.15)}
+  .chip{padding:8px 15px;border-radius:999px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);color:var(--ink);font-size:13.5px;cursor:pointer;
+    transition:.16s;white-space:nowrap}
+  .chip:hover{background:rgba(255,255,255,.12)}
+  .chip.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1c00;
+    border-color:transparent;font-weight:800;box-shadow:0 6px 18px rgba(255,159,28,.3)}
+  .toggle{padding:8px 15px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(255,255,255,.05);color:var(--ink);font-size:13.5px;cursor:pointer}
+  .toggle.on{background:rgba(255,212,81,.18);border-color:var(--gold);color:var(--gold);font-weight:700}
+  .scroller{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-top:10px;scrollbar-width:thin}
+  .scroller::-webkit-scrollbar{height:6px}
+  .scroller::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:3px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px}
+  .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));
+    border:1px solid var(--line);border-radius:16px;padding:8px 8px 10px;cursor:pointer;
+    transition:transform .18s,box-shadow .18s,border-color .18s;overflow:hidden}
+  .card:hover{transform:translateY(-5px) scale(1.02);border-color:var(--gold);
+    box-shadow:0 16px 34px rgba(0,0,0,.45),0 0 0 3px rgba(255,212,81,.12)}
+  .card.owned{border-color:#5ce48a;box-shadow:0 0 0 2px rgba(92,228,138,.22) inset}
+  .card.port .shot{object-fit:contain;background:rgba(0,0,0,.35)}
+  .shot{width:100%;aspect-ratio:16/10;object-fit:contain;border-radius:11px;
+    background:rgba(0,0,0,.25);display:block}
+  .card.port .shot{aspect-ratio:10/13}
+  .meta{padding:8px 4px 0;text-align:center}
+  .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .no{font-size:11.5px;color:var(--muted);margin-top:3px;letter-spacing:.4px}
+  .en{font-size:11.5px;color:#8fa6d8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+  .own-badge{position:absolute;top:12px;right:12px;background:#2ecc71;color:#04240f;
+    font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;display:none}
+  .card.owned .own-badge{display:block}
+  .empty{text-align:center;color:var(--muted);padding:60px 0;font-size:15px}
+
+  /* modal */
+  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    background:rgba(3,5,18,.82);backdrop-filter:blur(6px);padding:20px}
+  .modal.on{display:flex}
+  .sheet{max-width:900px;width:100%;max-height:92vh;overflow:auto;background:linear-gradient(180deg,#161c4d,#0c1132);
+    border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .sheet h3{margin:0 0 4px;font-size:22px}
+  .sheet .sub2{color:var(--muted);font-size:13px;margin-bottom:10px}
+  .statbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:12px;align-items:center}
+  .tyline{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;flex-basis:100%;justify-content:center;margin-top:2px}
+  .tchip{font-style:normal;font-size:11px;font-weight:800;color:#0b1020;padding:1px 8px;border-radius:999px;letter-spacing:.5px}
+  .tyline .mv{font-size:12.5px;font-weight:700;letter-spacing:.3px}
+  .statbar span{background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:10px;
+    padding:6px 12px;font-size:13px}
+  .statbar b{color:var(--gold)}
+  .flipwrap{perspective:1600px;margin:0 auto 14px;max-width:720px}
+  .flipper{position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.2,.2,1)}
+  .flipper.flipped{transform:rotateY(180deg)}
+  .face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+  .face img{width:100%;border-radius:16px;display:block;background:rgba(0,0,0,.3)}
+  .face.back{position:absolute;inset:0;transform:rotateY(180deg)}
+  .sheetbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  .btn{padding:11px 20px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.07);
+    color:var(--ink);font-size:14.5px;cursor:pointer;font-weight:600}
+  .btn:hover{background:rgba(255,255,255,.14)}
+  .btn.gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1c00;border-color:transparent;font-weight:800}
+  .btn.green{background:linear-gradient(180deg,#66f29a,#22b45f);color:#03230f;border-color:transparent;font-weight:800}
+  .navlink{display:inline-block;margin-top:14px;color:var(--gold);text-decoration:none;font-size:14px}
+  .tiOverlay{position:fixed;inset:0;z-index:200;background:rgba(4,8,20,.88);backdrop-filter:blur(6px);
+    display:none;overflow:auto;padding:22px 16px}
+  .tiOverlay.on{display:block}
+  .tiModal{max-width:1060px;margin:0 auto;background:#0b1224;border:1px solid var(--line);
+    border-radius:20px;padding:20px 20px 26px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .tiModal .tiClose{position:absolute;top:12px;right:14px;padding:7px 14px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(255,255,255,.08);color:#dbe6ff;font-size:14px;font-weight:800;cursor:pointer}
+  .tiModal .tiClose:hover{background:rgba(255,255,255,.18)}
+  .tiModal .tiTitle{margin:2px 0 14px;font-size:22px;font-weight:900;color:var(--gold)}
+  footer{margin-top:40px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.9}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+  <header class="hero">
+    <div class="logo">宝可梦明耀之星 · 全家福</div>
+    <div class="sub">POKÉMON MEZASTAR 卡匣图鉴 · 银河 &amp; 星尘 全系列</div>
+    <div class="counter" id="counter"></div>
+  </header>
+
+  <div class="toolbar">
+    <div class="row">
+      <input type="search" id="q" placeholder="搜名字或编号：皮卡丘 / Pikachu / Miraidon / 2-4-001 …">
+      <button class="toggle" id="onlyOwned">★ 只看我有的</button>
+      <button class="toggle" id="sortToggle">排序：系列顺序</button>
+      <button class="toggle" id="typeHelpBtn">❓ 属性怎么克制？</button>
+    </div>
+    <div class="scroller" id="chips"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">没有符合条件的卡匣～换个关键词试试</div>
+
+  <footer>
+    卡图来自宝可梦明耀之星官方站点（pokemonmezastar.com.tw）· 共 <span id="totalFoot"></span> 张卡匣<br>
+    「我有了」标记存在你自己的浏览器里，不会上传 · 点卡片可以看大图和卡背
+    <br><a class="navlink" href="battle.html">→ 去玩「三人对战」游戏</a>
+  </footer>
+</div>
+
+<div class="tiOverlay" id="tiOverlay">
+  <div class="tiModal">
+    <button class="tiClose" id="tiClose">✕ 关闭</button>
+    <h2 class="tiTitle">宝可梦属性相克 · Type Chart</h2>
+    <div id="tiBody"></div>
+  </div>
+</div>
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h3 id="mName"></h3>
+    <div class="sub2" id="mMeta"></div>
+    <div class="statbar" id="mStats"></div>
+    <div class="flipwrap">
+      <div class="flipper" id="flipper">
+        <div class="face front"><img id="mFront" alt=""></div>
+        <div class="face back"><img id="mBack" alt=""></div>
+      </div>
+    </div>
+    <div class="sheetbtns">
+      <button class="btn" id="mFlip">🔄 翻到卡背</button>
+      <button class="btn green" id="mOwn">✔ 我有了</button>
+      <button class="btn" id="mClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script src="data/cards.js"></script>
+<script src="data/aliases.js"></script>
+<script src="data/stats.js"></script>
+<script src="data/types.js"></script>
+<script src="data/typechart.js"></script>
+<script src="data/typeinfo.js"></script>
+<script>
+/* ---------- 星空背景 ---------- */
+(function(){
+  const c = document.getElementById('stars'), x = c.getContext('2d');
+  let w, h, ps = [];
+  function resize(){
+    w = c.width = innerWidth; h = c.height = innerHeight;
+    ps = Array.from({length: Math.round(w*h/9000)}, () => ({
+      x: Math.random()*w, y: Math.random()*h,
+      r: Math.random()*1.4 + .2, a: Math.random()*.7 + .15,
+      s: Math.random()*.02 + .004
+    }));
+  }
+  function tick(){
+    x.clearRect(0,0,w,h);
+    for (const p of ps){
+      p.a += p.s; if (p.a > .95 || p.a < .12) p.s *= -1;
+      x.globalAlpha = p.a; x.fillStyle = '#fff';
+      x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  addEventListener('resize', resize); resize(); tick();
+})();
+
+/* ---------- 数据 ---------- */
+const MEZ = window.MEZASTAR;
+const CARDS = MEZ.cards;
+const SETS = MEZ.sets;
+// JS 会把纯数字对象键按升序排，这里显式指定系列顺序（新弹在前）
+const SET_IDS = ['13','12','11','10','9','8','7','2','6'].filter(id => SETS[id]);
+const STORE_KEY = 'mezastar_owned_v1';
+let owned = new Set(JSON.parse(localStorage.getItem(STORE_KEY) || '[]'));
+// data/owned.js 里是「拍照认出来」的卡，也并进来（跨设备同步靠这个文件）
+if (window.MEZOWNED && window.MEZOWNED.length) {
+  window.MEZOWNED.forEach(id => owned.add(id));
+  localStorage.setItem(STORE_KEY, JSON.stringify([...owned]));
+}
+const isPortrait = c => /^(R-\d-\d|經典卡匣)$/.test(c.no) || c.no.startsWith('R-');
+/* 英文名（data/aliases.js）：搜 miraidon / charizard 都能命中 */
+const ALIAS = window.MEZALIAS || {};
+const SIMPNAME = window.MEZSIMPNAME || {};
+const EN = c => ALIAS[c.id] || '';
+const SIMP = c => SIMPNAME[c.id] || '';
+const enKey = s => (s||'').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+let state = { set: 'all', q: '', onlyOwned: false, sort: 'set' };
+
+/* ---------- chips ---------- */
+const chips = document.getElementById('chips');
+function buildChips(){
+  const mk = (id, label) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (state.set === id ? ' on' : '');
+    b.textContent = label; b.dataset.set = id;
+    b.onclick = () => { state.set = id; buildChips(); render(); };
+    chips.appendChild(b);
+  };
+  chips.innerHTML = '';
+  mk('all', '全部 ' + CARDS.length);
+  SET_IDS.forEach(id => {
+    const n = CARDS.filter(c => c.set === id).length;
+    mk(id, SETS[id] + ' ' + n);
+  });
+}
+
+/* ---------- render ---------- */
+const grid = document.getElementById('grid');
+function render(){
+  const q = state.q.trim().toLowerCase();
+  let list = CARDS.filter(c => {
+    if (state.set !== 'all' && c.set !== state.set) return false;
+    if (state.onlyOwned && !owned.has(c.id)) return false;
+    if (q){
+      const k = enKey(q);
+      const hit = c.name.toLowerCase().includes(q) || c.no.toLowerCase().includes(q)
+        || SIMP(c).includes(q)
+        || EN(c).toLowerCase().includes(q) || (k.length >= 2 && enKey(EN(c)).includes(k));
+      if (!hit) return false;
+    }
+    return true;
+  });
+  if (state.sort === 'name') list = [...list].sort((a,b) => a.name.localeCompare(b.name, 'zh'));
+  grid.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  for (const c of list){
+    const d = document.createElement('div');
+    d.className = 'card' + (isPortrait(c) ? ' port' : '') + (owned.has(c.id) ? ' owned' : '');
+    d.innerHTML = `
+      <span class="own-badge">我有了</span>
+      <img class="shot" loading="lazy" src="${c.thumb}" alt="${c.name}">
+      <div class="meta"><div class="nm">${c.name}</div><div class="en">${EN(c)}</div><div class="no">${c.no} · ${c.setTitle}</div></div>`;
+    d.onclick = () => openCard(c);
+    frag.appendChild(d);
+  }
+  grid.appendChild(frag);
+  document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+  const ownCount = CARDS.filter(c => owned.has(c.id)).length;
+  document.getElementById('counter').innerHTML =
+    `<span>📦 卡匣 <b>${CARDS.length}</b></span><span class="dot"></span>` +
+    `<span>系列 <b>${SET_IDS.length}</b></span><span class="dot"></span>` +
+    `<span>我有了 <b>${ownCount}</b></span>`;
+  document.getElementById('totalFoot').textContent = CARDS.length;
+}
+
+/* ---------- modal ---------- */
+const modal = document.getElementById('modal');
+const flipper = document.getElementById('flipper');
+let curCard = null;
+/* ---------- 属性 / 招式（data/types.js） ---------- */
+const TCN = {normal:'一般', fire:'火', water:'水', electric:'电', grass:'草', ice:'冰',
+  fighting:'格斗', poison:'毒', ground:'地面', flying:'飞行', psychic:'超能', bug:'虫',
+  rock:'岩石', ghost:'幽灵', dragon:'龙', dark:'恶', steel:'钢', fairy:'妖精'};
+const TCOL = {normal:'#8f8f7a', fire:'#e2603a', water:'#3f8ede', electric:'#d8a713', grass:'#4faa4a',
+  ice:'#5fc7d8', fighting:'#c2451f', poison:'#9b3f9b', ground:'#c9a44a', flying:'#7f8fe0',
+  psychic:'#e0548a', bug:'#8faa1f', rock:'#a89448', ghost:'#6b4f9b', dragon:'#5a4ae0',
+  dark:'#5c4a3a', steel:'#8f96a8', fairy:'#e08fd0'};
+function typeLine(c){
+  const t = (window.MEZTYPE || {})[c.id];
+  if(!t) return '';
+  const p = (t.p || []).map(x => tiChip(x, 'sm')).join('');
+  const ms = (t.ms || []).map(m =>
+    `<span class="mv" style="color:${tiColor(m.m)}">${tiInfo(m.m).icon} ${m.mv || tiInfo(m.m).cn}</span>`).join('');
+  return `<span class="tyline">${p}${ms}</span>`;
+}
+function openCard(c){
+  curCard = c;
+  document.getElementById('mName').innerHTML = `${c.name} <span style="font-size:15px;color:#8fa6d8;font-weight:600">${EN(c)}</span>`;
+  document.getElementById('mMeta').textContent = `${c.no} · ${c.setTitle}`;
+  document.getElementById('mFront').src = c.full;
+  document.getElementById('mBack').src = c.back;
+  const st = (window.MEZSTATS || {})[c.id];
+  const SL = [['hp','HP'],['atk','攻擊'],['def','防禦'],['spa','特攻'],['spd','特防'],['spe','速度']];
+  document.getElementById('mStats').innerHTML = st
+    ? SL.filter(([k]) => st[k]).map(([k,n]) => `<span>${n} <b>${st[k]}</b></span>`).join('') + typeLine(c)
+    : typeLine(c);
+  flipper.classList.remove('flipped');
+  const ownBtn = document.getElementById('mOwn');
+  ownBtn.textContent = owned.has(c.id) ? '✔ 已标记我有了' : '✔ 我有了';
+  ownBtn.className = 'btn ' + (owned.has(c.id) ? 'green' : '');
+  modal.classList.add('on');
+}
+document.getElementById('mFlip').onclick = () => flipper.classList.toggle('flipped');
+document.getElementById('mClose').onclick = () => modal.classList.remove('on');
+/* 属性教室弹层 */
+const tiOverlay = document.getElementById('tiOverlay');
+document.getElementById('typeHelpBtn').onclick = () => {
+  document.getElementById('tiBody').innerHTML = tiClassroom(window.MEZCHART);
+  tiOverlay.classList.add('on');
+};
+document.getElementById('tiClose').onclick = () => tiOverlay.classList.remove('on');
+tiOverlay.onclick = e => { if (e.target === tiOverlay) tiOverlay.classList.remove('on'); };
+modal.onclick = e => { if (e.target === modal) modal.classList.remove('on'); };
+addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('on'); });
+document.getElementById('mOwn').onclick = () => {
+  if (!curCard) return;
+  if (owned.has(curCard.id)) owned.delete(curCard.id); else owned.add(curCard.id);
+  localStorage.setItem(STORE_KEY, JSON.stringify([...owned]));
+  const b = document.getElementById('mOwn');
+  b.textContent = owned.has(curCard.id) ? '✔ 已标记我有了' : '✔ 我有了';
+  b.className = 'btn ' + (owned.has(curCard.id) ? 'green' : '');
+  render();
+};
+
+/* ---------- toolbar ---------- */
+document.getElementById('q').oninput = e => { state.q = e.target.value; render(); };
+document.getElementById('onlyOwned').onclick = e => {
+  state.onlyOwned = !state.onlyOwned;
+  e.currentTarget.classList.toggle('on', state.onlyOwned);
+  render();
+};
+document.getElementById('sortToggle').onclick = e => {
+  state.sort = state.sort === 'name' ? 'set' : 'name';
+  e.target.textContent = '排序：' + (state.sort === 'name' ? '名字' : '系列顺序');
+  render();
+};
+
+buildChips();
+render();
+</script>
+</body>
+</html>

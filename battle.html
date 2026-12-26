@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宝可梦明耀之星 · 三人对战</title>
+<style>
+  :root{
+    --gold:#ffd451; --gold2:#ff9f1c; --ink:#eef1ff; --muted:#9aa3d0;
+    --panel:rgba(255,255,255,.07); --line:rgba(255,255,255,.15);
+    --p1:#ff6b9d; --p2:#4ad3ff; --p3:#ffd451;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#070b26;color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;}
+  body{background:
+      radial-gradient(1200px 700px at 10% -10%, #3b2a86 0%, transparent 60%),
+      radial-gradient(900px 600px at 90% 0%, #16407a 0%, transparent 55%),
+      radial-gradient(900px 900px at 50% 120%, #4a1f6b 0%, transparent 60%),
+      linear-gradient(180deg,#070b26,#131a4a 55%,#2a1b58);
+    background-attachment:fixed;min-height:100vh;overflow-x:hidden}
+  #stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:24px 18px 90px}
+  h1{font-size:clamp(24px,4vw,40px);text-align:center;margin:6px 0 2px;font-weight:900;letter-spacing:2px;
+    background:linear-gradient(180deg,#fff 10%,var(--gold) 60%,var(--gold2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 30px rgba(255,212,81,.2)}
+  .sub{text-align:center;color:var(--muted);font-size:14px;margin-bottom:22px}
+  .screen{display:none}
+  .screen.on{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;
+    backdrop-filter:blur(10px)}
+  .btn{padding:13px 26px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.08);
+    color:var(--ink);font-size:16px;font-weight:700;cursor:pointer;transition:.15s}
+  .btn:hover{background:rgba(255,255,255,.16);transform:translateY(-2px)}
+  .btn.gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1c00;border-color:transparent;
+    box-shadow:0 10px 26px rgba(255,159,28,.32)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .center{text-align:center}
+
+  /* ---- setup ---- */
+  .players{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0}
+  .pset{border-radius:18px;padding:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:center}
+  .pset .emoji{font-size:34px}
+  .pset input{margin-top:10px;width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(0,0,0,.3);color:var(--ink);font-size:16px;text-align:center;outline:none}
+  .pset input:focus{border-color:var(--gold)}
+  .p1 .emoji{filter:drop-shadow(0 0 12px var(--p1))}
+  .p2 .emoji{filter:drop-shadow(0 0 12px var(--p2))}
+  .p3 .emoji{filter:drop-shadow(0 0 12px var(--p3))}
+
+  /* ---- draft ---- */
+  .draftHead{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+  .who{font-size:20px;font-weight:800}
+  .slots{display:flex;gap:12px}
+  .slot{width:176px;height:132px;border-radius:14px;border:2px dashed var(--line);
+    display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:15px;font-weight:800;overflow:hidden;position:relative;background:rgba(0,0,0,.25)}
+  .slot img{width:100%;height:100%;object-fit:contain}
+  .slot.filled{border-style:solid;border-color:var(--gold)}
+  .picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:16px;max-height:58vh;overflow:auto;padding:4px}
+  .pk{border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;padding:5px;
+    transition:.14s;position:relative}
+  .pk:hover{transform:translateY(-3px);border-color:var(--gold)}
+  .pk.sel{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,212,81,.35);background:rgba(255,212,81,.12)}
+  .pk img{width:100%;aspect-ratio:16/10;object-fit:contain;border-radius:10px;background:rgba(0,0,0,.3);display:block}
+  .pk.tall img{aspect-ratio:420/747}
+  .pk .pn{font-size:16.5px;font-weight:800;text-align:center;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pk .pen{font-size:13.5px;text-align:center;color:#8fa6d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pk .pst{font-size:13px;text-align:center;color:#7f8bb5;margin-top:3px;letter-spacing:.2px}
+  .pk .mark{position:absolute;top:8px;right:8px;background:var(--gold);color:#2a1c00;font-size:11px;font-weight:900;
+    border-radius:999px;padding:1px 7px;display:none}
+  .pk .hasmark{position:absolute;top:8px;left:8px;color:#5ce48a;font-size:13px;display:none;
+    text-shadow:0 0 8px rgba(92,228,138,.6)}
+  .pk.has .hasmark{display:block}
+  .onlyOwn{font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+  .onlyOwn input{vertical-align:-2px;margin-right:5px;accent-color:#5ce48a}
+  .pk.sel .mark{display:block}
+  input[type=search]{width:100%;padding:11px 16px;border-radius:12px;border:1px solid var(--line);
+    background:rgba(0,0,0,.3);color:var(--ink);font-size:15px;outline:none;margin-bottom:10px}
+  input[type=search]:focus{border-color:var(--gold)}
+
+  /* ---- battle ---- */
+  .arena{position:relative;min-height:430px;display:flex;flex-direction:column;justify-content:center;gap:12px;overflow:visible}
+  .arena.shake{animation:arenaShake .4s}
+  @keyframes arenaShake{
+    0%,100%{transform:translate(0,0)}
+    15%{transform:translate(-9px,5px)}
+    30%{transform:translate(8px,-6px)}
+    45%{transform:translate(-7px,4px)}
+    60%{transform:translate(6px,-3px)}
+    80%{transform:translate(-3px,2px)}}
+  .roundTitle{text-align:center;font-size:15px;color:var(--muted);letter-spacing:2px}
+  .stage{position:relative}
+  .fighters{display:flex;justify-content:center;align-items:flex-end;gap:12px;flex-wrap:nowrap;
+    padding-top:96px}
+  .fighter{width:31%;max-width:290px;border-radius:18px;padding:10px;text-align:center;
+    border:1px solid var(--line);background:rgba(255,255,255,.06);position:relative;
+    transition:box-shadow .25s;will-change:transform}
+  .fighter.in{animation:fIn .55s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes fIn{0%{opacity:0;transform:translateY(-46px) scale(.85) rotate(-4deg)}
+    100%{opacity:1;transform:none}}
+  .fighter .cardbox{aspect-ratio:1/1;border-radius:12px;background:rgba(0,0,0,.28);
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .fighter .cardbox img{width:100%;height:100%;display:block;object-fit:contain}
+  .fighter .fname{font-size:15px;font-weight:800;margin-top:8px}
+  .fighter .fmon{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fighter .fstat{font-size:11.5px;color:#8fa6d8;margin-top:3px;letter-spacing:.2px}
+  .fighter .ftype{margin-top:4px;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+  /* 属性气泡：图标 + 中文 + English（给娃看的大字版） */
+  .tchip{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:900;color:#0b1020;
+    padding:2px 10px;border-radius:999px;letter-spacing:.4px;line-height:1.35;white-space:nowrap}
+  .tchip .tci{font-style:normal;font-size:15px;line-height:1}
+  .tchip .tce{font-size:11px;font-weight:800;opacity:.78;letter-spacing:.3px}
+  .tchip.big{font-size:16.5px;padding:3px 13px;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  .tchip.big .tci{font-size:19px}
+  .tchip.big .tce{font-size:12.5px}
+  .tchip.sm{font-size:12px;padding:1px 8px;gap:4px}
+  .tchip.sm .tci{font-size:13px}
+  .tchip.sm .tce{font-size:10px}
+  .dualBadge{font-size:11.5px;font-weight:900;color:#ffd451;border:1px solid rgba(255,212,81,.55);
+    border-radius:999px;padding:1px 8px;margin-right:4px;background:rgba(255,212,81,.12)}
+  .fighter .mvname{font-size:13px;font-weight:800;letter-spacing:.3px}
+  #muteBtn{position:fixed;top:14px;right:16px;z-index:50;padding:7px 13px;border-radius:999px;
+    border:1px solid rgba(255,212,81,.45);background:rgba(10,16,32,.72);color:var(--gold);
+    font-size:13px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px);transition:.15s}
+  #muteBtn:hover{border-color:var(--gold);transform:translateY(-1px)}
+  #muteBtn.off{color:#8fa6d8;border-color:rgba(140,160,200,.4)}
+  /* 对手/已登记阵容面板 */
+  .lineup{margin:10px 0 14px;padding:12px;border:1px solid rgba(255,212,81,.28);border-radius:14px;
+    background:rgba(255,212,81,.05)}
+  .lineup .luTitle{font-size:13px;color:var(--gold);font-weight:800;margin-bottom:8px;letter-spacing:.5px}
+  .lineup .luRow{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+  .lineup .luRow:last-child{margin-bottom:0}
+  .lineup .luName{flex:0 0 84px;font-size:13px;font-weight:800;color:#dbe6ff;padding-top:14px}
+  .lineup .luCard{flex:1;min-width:0;background:rgba(8,14,30,.55);border:1px solid var(--line);
+    border-radius:10px;padding:7px 6px;text-align:center}
+  .lineup .luIdx{font-size:10.5px;color:var(--muted);font-weight:700;margin-bottom:4px}
+  .lineup .luCard img{width:100%;height:52px;object-fit:contain;border-radius:6px}
+  .lineup .luNm{font-size:11.5px;font-weight:800;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lineup .luTy{margin-top:4px;display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+  .lineup .luTy .tchip{font-size:11.5px;padding:1px 7px}
+  .lineup .luMv{font-size:11px;font-weight:700;margin-top:3px}
+  .lineup .luSt{font-size:10.5px;color:#8fa6d8;margin-top:2px}
+  /* 槽位对位提示 */
+  .slotCol{display:flex;flex-direction:column;align-items:center}
+  .muRow{display:flex;gap:4px;justify-content:center;margin-top:5px;min-height:16px}
+  .mu{font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;
+    background:rgba(140,160,200,.16);color:#a9b8d6}
+  .mu.good{background:rgba(255,150,40,.22);color:#ffb057;box-shadow:0 0 10px rgba(255,150,40,.35)}
+  .mu.bad{background:rgba(120,150,200,.16);color:#8fa6d8}
+  /* 属性教室弹层 */
+  .tiOverlay{position:fixed;inset:0;z-index:200;background:rgba(4,8,20,.88);backdrop-filter:blur(6px);
+    display:none;overflow:auto;padding:22px 16px}
+  .tiOverlay.on{display:block}
+  .tiModal{max-width:1060px;margin:0 auto;background:#0b1224;border:1px solid var(--line);
+    border-radius:20px;padding:20px 20px 26px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .tiModal .tiClose{position:absolute;top:12px;right:14px;padding:7px 14px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(255,255,255,.08);color:#dbe6ff;font-size:14px;font-weight:800;cursor:pointer}
+  .tiModal .tiClose:hover{background:rgba(255,255,255,.18)}
+  .tiModal .tiTitle{margin:2px 0 14px;font-size:22px;font-weight:900;color:var(--gold)}
+  .btn.typeHelp{font-size:15px;border-color:rgba(255,212,81,.5);color:var(--gold);background:rgba(255,212,81,.08)}
+  /* 选卡列表里的属性色块 */
+  .pk .pty{margin-top:3px;display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+  .pk .pty .tchip{font-size:9px;padding:0 5px}
+  .pk .pkMove{font-size:9.5px;font-weight:700}
+  .fighter .crown{position:absolute;top:-20px;left:50%;font-size:30px;z-index:6;
+    transform:translateX(-50%) scale(0);transition:transform .45s cubic-bezier(.2,1.7,.4,1);
+    filter:drop-shadow(0 0 10px rgba(255,212,81,.85))}
+  .fighter.win .crown{transform:translateX(-50%) scale(1)}
+  .fighter .hpbar{height:13px;border-radius:99px;background:rgba(255,255,255,.13);margin-top:9px;overflow:hidden}
+  .fighter .hpbar>i{display:block;height:100%;width:100%;border-radius:99px;
+    background:linear-gradient(90deg,#2fd66f,#a6f05a);
+    transition:width .45s cubic-bezier(.2,.9,.3,1),background .3s}
+  .fighter .hpbar.mid>i{background:linear-gradient(90deg,#ffb020,#ffe066)}
+  .fighter .hpbar.low>i{background:linear-gradient(90deg,#ff3b3b,#ff7a59)}
+  .fighter .hpnum{font-size:12px;color:#b9c4ea;margin-top:5px;letter-spacing:.4px}
+  .fighter.attack{box-shadow:0 0 0 3px rgba(255,212,81,.6),0 0 44px rgba(255,212,81,.5);z-index:7}
+  .fighter.hit{animation:hitShake .38s}
+  @keyframes hitShake{
+    0%,100%{transform:translate(0,0)}
+    20%{transform:translate(8px,-4px) rotate(2deg)}
+    45%{transform:translate(-9px,3px) rotate(-2.5deg)}
+    70%{transform:translate(5px,2px) rotate(1.5deg)}}
+  .fighter.awake{border-color:#7dff9e;animation:awakePulse 1.3s ease-in-out infinite}
+  @keyframes awakePulse{
+    0%,100%{box-shadow:0 0 0 3px rgba(125,255,158,.55),0 0 34px rgba(125,255,158,.35)}
+    50%{box-shadow:0 0 0 3px rgba(190,255,110,.9),0 0 66px rgba(125,255,158,.7)}}
+  .awakebadge{position:absolute;top:-18px;right:6px;z-index:6;white-space:nowrap;
+    background:linear-gradient(180deg,#c6ff8a,#2fd66f);color:#04240f;font-size:12px;font-weight:900;
+    border-radius:999px;padding:2px 10px;box-shadow:0 6px 18px rgba(47,214,111,.55)}
+  .fluck .up{color:#9dff8a;font-weight:800}
+  .fighter.dead{filter:grayscale(1) brightness(.55);opacity:.6;
+    animation:koFall .65s cubic-bezier(.4,0,.6,1) forwards}
+  @keyframes koFall{0%{transform:none}25%{transform:rotate(5deg) scale(1.04)}
+    100%{transform:rotate(-8deg) translateY(18px) scale(.9)}}
+  .fighter.win{border-color:var(--gold);animation:winPulse 1.4s ease-in-out infinite}
+  @keyframes winPulse{
+    0%,100%{transform:translateY(-8px) scale(1.03);box-shadow:0 0 0 3px rgba(255,212,81,.65),0 0 40px rgba(255,212,81,.45)}
+    50%{transform:translateY(-13px) scale(1.05);box-shadow:0 0 0 3px rgba(255,212,81,.75),0 0 64px rgba(255,212,81,.7)}}
+  /* 特效层 */
+  .fxlayer{position:absolute;inset:0;pointer-events:none;z-index:9}
+  .spark{position:absolute;width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle,#fff 0%,#ffe066 42%,rgba(255,140,0,0) 72%);
+    animation:sparkFly .55s ease-out forwards}
+  @keyframes sparkFly{
+    0%{transform:translate(-50%,-50%) scale(.4);opacity:1}
+    100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
+  .dmg{position:absolute;font-size:clamp(24px,3.4vw,38px);font-weight:900;color:#ff5d5d;
+    text-shadow:0 0 14px rgba(255,70,70,.85),2px 2px 0 rgba(0,0,0,.85);white-space:nowrap;
+    animation:dmgUp 1.05s ease-out forwards;z-index:10}
+  @keyframes dmgUp{
+    0%{transform:translate(-50%,0) scale(.4);opacity:0}
+    18%{transform:translate(-50%,-14px) scale(1.3);opacity:1}
+    62%{transform:translate(-50%,-44px) scale(1.05);opacity:1}
+    100%{transform:translate(-50%,-78px) scale(.95);opacity:0}}
+  .movename{position:absolute;left:50%;bottom:102%;transform:translateX(-50%);white-space:nowrap;
+    font-size:13px;font-weight:800;color:#2a1c00;z-index:10;pointer-events:none;
+    background:linear-gradient(180deg,#ffe066,#ff9f1c);border-radius:999px;padding:4px 12px;
+    box-shadow:0 6px 18px rgba(255,159,28,.5);animation:movePop .95s ease-out forwards}
+  @keyframes movePop{
+    0%{opacity:0;transform:translateX(-50%) translateY(10px) scale(.6)}
+    25%{opacity:1;transform:translateX(-50%) scale(1.12)}
+    40%{transform:translateX(-50%) scale(1)}
+    80%{opacity:1}
+    100%{opacity:0;transform:translateX(-50%) translateY(-8px)}}
+  .ft{position:absolute;white-space:nowrap;font-weight:900;pointer-events:none;z-index:11;
+    animation:ftUp 1s ease-out forwards;transform:translate(-50%,-50%)}
+  @keyframes ftUp{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}
+    20%{opacity:1;transform:translate(-50%,-72%) scale(1.14)}
+    70%{opacity:1;transform:translate(-50%,-112%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-150%) scale(.95)}}
+  .ft.miss{font-size:clamp(32px,5vw,52px);color:#7fe3ff;letter-spacing:3px;
+    text-shadow:0 0 18px rgba(90,210,255,.95),3px 3px 0 rgba(0,0,0,.8)}
+  .ft.critTag{font-size:clamp(38px,5.8vw,60px);color:#ffe066;letter-spacing:4px;    text-shadow:0 0 20px rgba(255,190,40,.95),3px 3px 0 rgba(0,0,0,.85)}
+  /* 大号提示（闪避/暴击）：放在卡面上方的专属留白带里，不再压卡面 */
+  .ft.big{animation:ftUpBig 1.15s ease-out forwards;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
+  .ft.big.critTag{text-shadow:0 0 22px rgba(255,200,50,1),0 0 52px rgba(255,150,20,.7),3px 3px 0 rgba(0,0,0,.9)}
+  .ft.superTag{font-size:clamp(20px,2.6vw,28px);color:#ff9f43;letter-spacing:2px;font-weight:900;
+    text-shadow:0 0 14px rgba(255,120,20,.95),2px 2px 0 rgba(0,0,0,.85)}
+  .ft.weakTag{font-size:clamp(16px,2.1vw,22px);color:#9fb3cc;letter-spacing:1px;font-weight:800;
+    text-shadow:0 0 10px rgba(120,160,210,.8),2px 2px 0 rgba(0,0,0,.8)}
+  @keyframes ftUpBig{    0%{opacity:0;transform:translate(-50%,-50%) scale(.42) rotate(-6deg)}
+    14%{opacity:1;transform:translate(-50%,-50%) scale(1.22) rotate(2deg)}
+    28%{transform:translate(-50%,-50%) scale(1) rotate(0)}
+    72%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    100%{opacity:0;transform:translate(-50%,-62%) scale(.96)}}
+  .fighter.dodging{animation:dodgeHop .5s ease-out}
+  @keyframes dodgeHop{0%{transform:none}
+    25%{transform:translateY(-18px) rotate(-3deg) scale(.97)}
+    55%{transform:translateY(-26px) rotate(3deg) scale(.95)}
+    100%{transform:none}}
+  .dmg.crit{color:#ffe066;font-size:clamp(30px,4.4vw,52px);
+    text-shadow:0 0 18px rgba(255,190,40,.95),2px 2px 0 rgba(0,0,0,.85)}
+  .fluck{font-size:11px;color:#a7b3de;margin-top:3px;letter-spacing:.2px}
+  .flash{position:absolute;inset:0;pointer-events:none;z-index:8;opacity:0;
+    background:radial-gradient(circle at var(--fx) var(--fy),rgba(255,255,255,.95) 0%,rgba(255,225,120,.55) 22%,rgba(255,140,0,0) 58%)}
+  .flash.show{animation:flashPop .34s ease-out}
+  @keyframes flashPop{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
+  /* 暴击金屏：整块舞台泛金 + 两段脉冲闪 */
+  .flash.crit{inset:-4px;border-radius:24px;box-shadow:inset 0 0 110px rgba(255,215,90,.7);
+    background:radial-gradient(circle at var(--fx) var(--fy),
+      rgba(255,255,255,1) 0%,rgba(255,244,168,.8) 15%,rgba(255,210,70,.5) 38%,
+      rgba(255,175,20,.28) 66%,rgba(255,140,0,.32) 100%)}
+  .flash.crit.show{animation:flashCrit .55s ease-out}
+  @keyframes flashCrit{
+    0%{opacity:0}9%{opacity:1}24%{opacity:.34}40%{opacity:.92}60%{opacity:.26}100%{opacity:0}}
+  .bigbanner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:12;
+    pointer-events:none;opacity:0;white-space:nowrap;
+    font-size:clamp(28px,5.6vw,60px);font-weight:900;letter-spacing:3px;color:#fff;
+    text-shadow:0 0 24px rgba(255,212,81,.95),0 0 60px rgba(255,150,28,.65),3px 3px 0 rgba(0,0,0,.55)}
+  .bigbanner.show{animation:bannerPop 1.05s ease-out}
+  @keyframes bannerPop{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.45)}
+    22%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}
+    38%{transform:translate(-50%,-50%) scale(1)}
+    78%{opacity:1}
+    100%{opacity:0;transform:translate(-50%,-58%) scale(1.04)}}
+  .bigbanner.ko{color:#ff5d5d;text-shadow:0 0 26px rgba(255,50,50,.95),0 0 70px rgba(255,0,0,.6),3px 3px 0 rgba(0,0,0,.6)}
+  .scoreboard{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:4px}
+  .sb{padding:9px 18px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+    text-align:center;min-width:120px}
+  .sb.bump{animation:sbBump .45s}
+  @keyframes sbBump{0%,100%{transform:scale(1)}35%{transform:scale(1.14)}}
+  .sb .n{font-size:13px;color:var(--muted)}
+  .sb .v{font-size:24px;font-weight:900;color:var(--gold)}
+
+  /* ---- result ---- */
+  .podium{display:flex;justify-content:center;align-items:flex-end;gap:22px;margin:26px 0 8px;flex-wrap:wrap}
+  .pod{border-radius:18px 18px 8px 8px;padding:14px;text-align:center;border:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03));min-width:170px}
+  .pod .medal{font-size:40px}
+  .pod .nm{font-size:18px;font-weight:900;margin:6px 0 2px}
+  .pod .sc{font-size:13px;color:var(--muted)}
+  .pod.first{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,212,81,.25),0 20px 50px rgba(0,0,0,.5);
+    transform:translateY(-26px);background:linear-gradient(180deg,rgba(255,212,81,.22),rgba(255,255,255,.04))}
+  .pod.second{transform:translateY(-10px)}
+  .logbox{margin-top:18px;max-height:220px;overflow:auto;font-size:13.5px;color:var(--muted);
+    line-height:1.9;background:rgba(0,0,0,.25);border-radius:14px;padding:14px;border:1px solid var(--line)}
+  .logbox b{color:var(--ink)}
+  /* 同分破平说明：放在领奖台正下方，不随日志滚动被裁掉 */
+  .tienote{display:none;margin-top:14px;padding:10px 14px;border-radius:12px;font-size:13.5px;
+    line-height:1.6;color:#ffe9a8;background:rgba(255,212,81,.12);border:1px solid rgba(255,212,81,.38)}
+  .tienote b{color:var(--gold)}
+  a.back{display:inline-block;margin-top:16px;color:var(--gold);text-decoration:none;font-size:14px}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<button id="muteBtn" onclick="toggleMute()">🔊 音效开</button>
+<div class="tiOverlay" id="tiOverlay">
+  <div class="tiModal">
+    <button class="tiClose" id="tiClose">✕ 关闭</button>
+    <h2 class="tiTitle">宝可梦属性相克 · Type Chart</h2>
+    <div id="tiBody"></div>
+  </div>
+</div>
+<canvas id="stars"></canvas>
+<div class="wrap">
+  <h1>宝可梦明耀之星 · 三人对战</h1>
+  <div class="sub">三个人各选 3 张卡匣 → 3 轮动画对战（出招·爆炸·血条）→ 决出第 1 / 2 / 3 名 🏆</div>
+
+  <!-- ========== 1. 设置玩家 ========== -->
+  <section class="screen on" id="scSetup">
+    <div class="panel">
+      <div class="center" style="margin-bottom:14px">
+        <button class="btn modeBtn gold" data-mode="tri">👨‍👩‍👧 三人同乐</button>
+        <button class="btn modeBtn" data-mode="solo">🎯 单机挑战（随机对手）</button>
+      </div>
+      <div class="center" style="font-size:17px;font-weight:700" id="setupHint">先给三位训练家起个名字</div>
+      <div class="players">
+        <div class="pset p1"><div class="emoji">🔥</div><input id="n1" value="爸爸" maxlength="10"></div>
+        <div class="pset p2"><div class="emoji">💧</div><input id="n2" value="猕猴桃" maxlength="10"></div>
+        <div class="pset p3"><div class="emoji">⚡</div><input id="n3" value="小橙子" maxlength="10"></div>
+      </div>
+      <div class="center"><button class="btn gold" id="toDraft">开始选卡 →</button></div>
+      <div class="center" style="margin-top:12px">
+        <button class="btn typeHelp" id="typeHelpBtn">❓ 属性怎么克制？ 中英对照表</button>
+      </div>
+      <div class="hint center">玩法：每人挑 3 张卡匣 → <b style="color:var(--gold)">选卡顺序就是出战顺序</b>（第 1 张打第 1 轮）→ 自动开打（招式 + 伤害数字 + 血条）→ 三轮积分最高者夺冠。<br>卡池＝《宝可梦明耀之星》官方全卡匣（574 张）。</div>
+    </div>
+    <div class="center"><a class="back" href="index.html">← 回「全家福」卡册</a></div>
+  </section>
+
+  <!-- ========== 2. 选卡 ========== -->
+  <section class="screen" id="scDraft">
+    <div class="panel">
+      <div class="draftHead">
+        <div class="who" id="draftWho">轮到 玩家 1 选卡</div>
+        <div class="slots" id="draftSlots"></div>
+      </div>
+      <div class="lineup" id="draftLineup"></div>
+      <input type="search" id="draftQ" placeholder="搜名字或编号：皮卡丘 / Pikachu / Miraidon / 2-4-001 …">
+      <div class="center" style="margin:8px 0">
+        <label class="onlyOwn"><input type="checkbox" id="onlyOwn"> ★ 只看我有的<span id="ownCount"></span></label>
+      </div>
+      <div class="picker" id="picker"></div>
+      <div class="center" style="margin-top:14px">
+        <button class="btn" id="randPick">🎲 随机帮我选 3 张</button>
+        <button class="btn gold" id="confirmPick" disabled>确定，换下一位 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 3. 对战 ========== -->
+  <section class="screen" id="scBattle">
+    <div class="panel arena" id="arena">
+      <div class="roundTitle" id="roundTitle">第 1 轮 / 共 3 轮</div>
+      <div class="stage" id="stage">
+        <div class="fighters" id="fighters"></div>
+        <div class="fxlayer" id="fxlayer"></div>
+        <div class="flash" id="flash"></div>
+        <div class="bigbanner" id="bigbanner"></div>
+      </div>
+      <div class="scoreboard" id="scoreboard"></div>
+      <div class="center">
+        <button class="btn gold" id="battleBtn">⚔️ 开始战斗！</button>
+        <button class="btn" id="nextBtn" style="display:none">下一轮 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 4. 结果 ========== -->
+  <section class="screen" id="scResult">
+    <div class="panel">
+      <div class="center" style="font-size:22px;font-weight:900;color:var(--gold)">🏆 最终排名</div>
+      <div class="podium" id="podium"></div>
+      <div class="tienote" id="tieNote"></div>
+      <div class="logbox" id="logbox"></div>
+      <div class="center" style="margin-top:16px">
+        <button class="btn gold" id="againBtn">🔁 再战一局（同样三个人）</button>
+        <button class="btn" id="resetBtn">从头开始（换名字）</button>
+      </div>
+    </div>
+    <div class="center"><a class="back" href="index.html">← 回「全家福」卡册</a></div>
+  </section>
+</div>
+
+<script src="data/cards.js"></script>
+<script src="data/aliases.js"></script>
+<script src="data/stats.js"></script>
+<script src="data/owned.js"></script>
+<script src="data/types.js"></script>
+<script src="data/typechart.js"></script>
+<script src="data/typeinfo.js"></script>
+<script>
+/* ---------- 星空 ---------- */
+(function(){
+  const c=document.getElementById('stars'),x=c.getContext('2d');let w,h,ps=[];
+  function rs(){w=c.width=innerWidth;h=c.height=innerHeight;
+    ps=Array.from({length:Math.round(w*h/9000)},()=>({x:Math.random()*w,y:Math.random()*h,
+      r:Math.random()*1.4+.2,a:Math.random()*.7+.15,s:Math.random()*.02+.004}));}
+  function tk(){x.clearRect(0,0,w,h);for(const p of ps){p.a+=p.s;if(p.a>.95||p.a<.12)p.s*=-1;
+    x.globalAlpha=p.a;x.fillStyle='#fff';x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill();}
+    requestAnimationFrame(tk);}
+  addEventListener('resize',rs);rs();tk();
+})();
+
+/* ---------- 音效（WebAudio，无需素材） ---------- */
+let AC=null;
+function beep(freq=440,dur=.09,type='square',gain=.06){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state === 'suspended') AC.resume();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type;o.frequency.value=freq;o.connect(g);g.connect(AC.destination);
+    g.gain.setValueAtTime(gain,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dur);
+    o.start();o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+function winFanfare(){if(MUTED) return;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.09),i*110));try{ voice('win'); }catch(e){}}
+
+/* ---------- 音效库（全部 WebAudio 合成，不用任何素材文件） ---------- */
+let MUTED = localStorage.getItem('mezastar_mute') === '1';
+function tone(freq, dur=.09, type='square', gain=.06, delay=0){
+  if(MUTED) return; setTimeout(()=>beep(freq,dur,type,gain), Math.max(0,delay)*1000);
+}
+function slide(f1, f2, dur=.25, type='sawtooth', gain=.05, delay=0){
+  if(MUTED) return; setTimeout(()=>sweep(f1,f2,dur,type,gain), Math.max(0,delay)*1000);
+}
+function burst(dur=.16, gain=.09, delay=0){
+  if(MUTED) return; setTimeout(()=>noise(dur,gain), Math.max(0,delay)*1000);
+}
+/* 招式音效：按招式属性给不同音色（火=下行锯齿+爆音、水=上滑正弦、电=高频噼啪…） */
+const MOVE_SFX = {
+  fire:    ()=>{ slide(760,230,.28,'sawtooth',.06); burst(.16,.06,.05); },
+  water:   ()=>{ slide(300,830,.30,'sine',.075); tone(1250,.06,'sine',.03,.22); },
+  electric:()=>{ tone(1500,.05,'square',.06); tone(1900,.05,'square',.055,.07); slide(1700,520,.22,'square',.05,.13); },
+  grass:   ()=>{ slide(520,900,.26,'triangle',.06); tone(880,.10,'triangle',.04,.20); },
+  ice:     ()=>{ tone(1700,.05,'sine',.05); slide(1300,2100,.22,'sine',.05,.05); },
+  fighting:()=>{ burst(.10,.10); slide(200,110,.20,'square',.06,.03); },
+  poison:  ()=>{ slide(430,230,.28,'sine',.06); tone(300,.14,'sine',.035,.20); },
+  ground:  ()=>{ slide(160,55,.36,'sawtooth',.075); burst(.22,.08,.08); },
+  flying:  ()=>{ burst(.22,.055); slide(620,1250,.24,'sine',.045); },
+  psychic: ()=>{ tone(880,.12,'sine',.055); tone(660,.14,'sine',.05,.13); tone(990,.16,'sine',.045,.27); },
+  bug:     ()=>{ tone(950,.04,'square',.04); tone(1050,.04,'square',.04,.05); tone(1150,.04,'square',.04,.10); },
+  rock:    ()=>{ burst(.18,.10); slide(320,110,.22,'square',.05,.02); },
+  ghost:   ()=>{ slide(520,190,.36,'sine',.055); tone(240,.21,'sine',.03,.10); },
+  dragon:  ()=>{ slide(260,980,.34,'sawtooth',.06); tone(660,.14,'triangle',.04,.30); },
+  dark:    ()=>{ slide(250,120,.30,'square',.055); burst(.16,.05,.05); },
+  steel:   ()=>{ tone(1100,.08,'triangle',.06); tone(1720,.11,'triangle',.05,.07); },
+  fairy:   ()=>{ [880,1174,1568].forEach((f,i)=>tone(f,.11,'triangle',.05,i*.08)); },
+  normal:  ()=>{ slide(430,300,.20,'square',.05); },
+};
+function sfxSkill(type){
+  const f = MOVE_SFX[type] || MOVE_SFX.normal;
+  try{ f(); }catch(e){}
+}
+/* 语音播报：macOS say 预生成的中文 m4a（离线素材，跟音效开关一起静音）
+   iPad/手机 Safari 上用 <audio>.play() 会被「必须用户手势」卡住，
+   所以走 Web Audio：先 fetch + decodeAudioData 成 AudioBuffer，跟音效同一个 AudioContext 出声。 */
+const VOICE_KEYS = ['start','awaken','crit','dodge','super','weak','ko','win','undo'];
+const VOICE_BUF = {};
+function acCtx(){
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if(AC.state === 'suspended') AC.resume();
+    return AC;
+  }catch(e){ return null; }
+}
+function loadVoice(key){
+  if(VOICE_BUF[key]) return Promise.resolve(VOICE_BUF[key]);
+  const ctx = acCtx();
+  if(!ctx) return Promise.reject();
+  return fetch('assets/voice/' + key + '.m4a')
+    .then(r => r.arrayBuffer())
+    .then(ab => new Promise((ok, err) => ctx.decodeAudioData(ab, ok, err)))
+    .then(buf => { VOICE_BUF[key] = buf; return buf; });
+}
+function voice(key){
+  if(MUTED) return;
+  const ctx = acCtx();
+  if(!ctx) return;
+  const play = buf => { try{
+    const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start(0);
+  }catch(e){} };
+  if(VOICE_BUF[key]){ play(VOICE_BUF[key]); return; }
+  loadVoice(key).then(play).catch(()=>{});
+}
+/* 第一次用户手势里预热：解锁音频通道 + 把 9 条语音都解码好（之后才会跟手） */
+let voiceWarmed = false;
+function warmVoice(){
+  if(voiceWarmed) return;
+  voiceWarmed = true;
+  if(acCtx()) VOICE_KEYS.forEach(k => { loadVoice(k).catch(()=>{}); });
+}
+document.addEventListener('pointerdown', warmVoice, { once: true });
+document.addEventListener('touchstart', warmVoice, { once: true });
+document.addEventListener('keydown', warmVoice, { once: true });
+document.addEventListener('click', warmVoice, { once: true });
+function sfxDodge(){ burst(.16,.05); slide(900,2100,.18,'sine',.05); tone(1500,.05,'sine',.035,.16); voice('dodge'); }
+function sfxCrit(){ burst(.22,.11); slide(1200,180,.28,'sawtooth',.075); tone(2100,.06,'square',.05,.02); tone(2700,.08,'square',.045,.10); voice('crit'); }
+function sfxHit(){ burst(.14,.075); slide(420,160,.18,'square',.045); }
+function sfxKO(){ slide(520,70,.55,'sawtooth',.075); burst(.30,.10,.10); tone(200,.40,'triangle',.05,.15); voice('ko'); }
+function sfxSuper(){ tone(1568,.07,'triangle',.06); tone(2093,.10,'triangle',.055,.07); voice('super'); }
+function sfxWeak(){ slide(520,300,.16,'sine',.045); voice('weak'); }
+function sfxUndo(){ tone(1568,.10,'triangle',.09); tone(2093,.12,'triangle',.06,.08); slide(220,1400,.35,'triangle',.06); voice('undo'); }
+function sfxAwaken(){ [392,523,659,784,1047].forEach((f,i)=>tone(f,.14,'triangle',.07,i*.09)); slide(300,1300,.60,'sawtooth',.05); burst(.12,.06,.5); tone(1568,.26,'triangle',.06,.55); voice('awaken'); }
+function sfxBanner(){ tone(660,.12,'triangle',.07); voice('start'); }
+function sfxSelect(){ tone(660,.06,'sine',.05); }
+function sfxConfirm(){ tone(880,.07,'triangle',.06); tone(1174,.10,'triangle',.055,.07); }
+function sfxRand(){ tone(880,.08,'triangle',.06); }
+function toggleMute(){
+  MUTED = !MUTED;
+  localStorage.setItem('mezastar_mute', MUTED ? '1' : '0');
+  const b = document.getElementById('muteBtn');
+  if(b){ b.textContent = MUTED ? '🔇 音效关' : '🔊 音效开'; b.classList.toggle('off', MUTED); }
+  if(!MUTED) sfxConfirm();
+}
+(function initMuteBtn(){
+  const b = document.getElementById('muteBtn');
+  if(b){ b.textContent = MUTED ? '🔇 音效关' : '🔊 音效开'; b.classList.toggle('off', MUTED); }
+})();
+
+/* ---------- 数据 ---------- */
+const CARDS = window.MEZASTAR.cards;
+// 「我有了」：来自 data/owned.js（拍照认出来的卡）。在选卡界面可以「只看我有的」
+const ALIAS = window.MEZALIAS || {};
+const SIMPNAME = window.MEZSIMPNAME || {};
+const EN = c => ALIAS[c.id] || '';
+const SIMP = c => SIMPNAME[c.id] || '';
+const enKey = s => (s||'').toLowerCase().replace(/[^a-z0-9]/g, '');
+const OWNED = new Set(window.MEZOWNED || []);
+let onlyOwnPick = false;
+const PLAYER_META = [
+  {key:'p1', cls:'p1', emoji:'🔥'},
+  {key:'p2', cls:'p2', emoji:'💧'},
+  {key:'p3', cls:'p3', emoji:'⚡'}
+];
+let players = [{name:'爸爸',cards:[]},{name:'猕猴桃',cards:[]},{name:'小橙子',cards:[]}];
+let draftIdx = 0, draftSel = [];
+let draftOrder = [0,1,2], draftStep = 0;
+
+/* 选卡顺序：小橙子（名字带「橙」）先选，其余人随机 */
+function shuffleIdx(a){
+  a = [...a];
+  for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; }
+  return a;
+}
+/* 选卡顺序：小橙子 / 猕猴桃 轮流先选（一局换一次，记在 localStorage），第三人随机 */
+const FIRST_KEY = 'mezastar_first_picker_v1';
+let lastFirstNote = '';
+function buildDraftOrder(){
+  if(mode === 'solo') return [0];
+  const all = [0,1,2];
+  const iCheng = all.find(i => /橙/.test(players[i].name));
+  const iKiwi  = all.find(i => /猕猴桃|奇異果/.test(players[i].name));
+  if(iCheng !== undefined && iKiwi !== undefined && iCheng !== iKiwi){
+    let who = localStorage.getItem(FIRST_KEY);
+    if(who !== '橙' && who !== '桃') who = '橙';      // 第一次玩默认橙子先
+    const first = who === '橙' ? iCheng : iKiwi;
+    const nextName = who === '橙' ? players[iKiwi].name : players[iCheng].name;
+    localStorage.setItem(FIRST_KEY, who === '橙' ? '桃' : '橙');   // 下一局换人先选
+    lastFirstNote = `本局 ${players[first].name} 先选 → 下一局轮到 ${nextName}`;
+    return [first, ...shuffleIdx(all.filter(i => i !== first))];
+  }
+  // 名字里没有这两个娃 → 退回旧规则（名字带橙的先，其余随机；都没有就全员随机）
+  lastFirstNote = '';
+  const first = iCheng !== undefined ? iCheng : iKiwi;
+  if(first === undefined) return shuffleIdx(all);
+  return [first, ...shuffleIdx(all.filter(i => i !== first))];
+}
+function orderText(){
+  return draftOrder.map(i => players[i].name).join(' → ');
+}
+let round = 0, scores=[0,0,0], hpTotal=[0,0,0], logLines=[], roundCards=[], battleState=null;
+
+const $ = s => document.querySelector(s);
+function show(id){['scSetup','scDraft','scBattle','scResult'].forEach(s=>$('#'+s).classList.toggle('on', s===id));}
+
+/* ---------- 1 → 2 ---------- */
+let mode = 'tri';
+document.querySelectorAll('.modeBtn').forEach(b=>{
+  b.onclick = ()=>{
+    mode = b.dataset.mode;
+    document.querySelectorAll('.modeBtn').forEach(x=>x.classList.toggle('gold', x===b));
+    const solo = mode==='solo';
+    document.getElementById('n2').disabled = solo;
+    document.getElementById('n3').disabled = solo;
+    document.getElementById('setupHint').textContent = solo
+      ? '你一个人选 3 张卡，系统随机给你 2 个对手'
+      : '先给三位训练家起个名字';
+    beep(700,.06,'triangle',.05);
+  };
+});
+
+function pickRandomCards(n){
+  const pool = [...CARDS], out = [];
+  while(out.length<n && pool.length) out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  return out;
+}
+
+/* 真实六维数值 → 本场发挥（没有数值的卡退回随机） */
+function rollFor(card){
+  const st = (window.MEZSTATS||{})[card.id];
+  if(st && st.hp && (st.atk || st.spa)){
+    const off = Math.max(st.atk||0, st.spa||0);
+    const dfn = Math.max(st.def||0, st.spd||0);
+    const base = off*0.6 + dfn*0.3 + st.hp*0.5 + (st.spe||0)*0.25;
+    return Math.max(40, Math.round(base * (0.78 + Math.random()*0.44)));
+  }
+  return 60 + Math.floor(Math.random()*241);
+}
+function statsLine(card){
+  const st = (window.MEZSTATS||{})[card.id];
+  if(!st || !st.hp) return '';
+  const off = Math.max(st.atk||0, st.spa||0), dfn = Math.max(st.def||0, st.spd||0);
+  // 少数卡 OCR 仍没读出攻击/防御 → 显示「—」，别显示 0（对战里会自动退回中位数 90/79）
+  const parts = [`HP ${st.hp}`, `攻 ${off || '—'}`, `防 ${dfn || '—'}`];
+  if(st.spe) parts.push(`速 ${st.spe}`);
+  return `<div class="fstat" title="卡背六维数值（OCR 自官方卡图）">${parts.join(' · ')}</div>`;
+}
+
+$('#toDraft').onclick = () => {
+  players[0].name = ($('#n1').value||'玩家1').trim();
+  if(mode==='solo'){
+    players[1].name = '对手 A'; players[2].name = '对手 B';
+  } else {
+    players[1].name = ($('#n2').value||'玩家2').trim();
+    players[2].name = ($('#n3').value||'玩家3').trim();
+  }
+  players.forEach(p=>p.cards=[]);
+  draftOrder = buildDraftOrder(); draftStep = 0; draftSel = [];
+  // 单机挑战：先把两个对手的 3 张卡抽好并公开（玩家照属性克制去选）
+  if(mode==='solo'){ for(let i=1;i<3;i++) players[i].cards = pickRandomCards(3); }
+  openDraft();
+};
+
+/* 属性教室：给娃看的中英对照相克表 */
+$('#typeHelpBtn').onclick = () => {
+  $('#tiBody').innerHTML = tiClassroom(window.MEZCHART);
+  $('#tiOverlay').classList.add('on');
+  sfxConfirm();
+};
+$('#tiClose').onclick = () => $('#tiOverlay').classList.remove('on');
+$('#tiOverlay').onclick = e => { if(e.target === $('#tiOverlay')) $('#tiOverlay').classList.remove('on'); };
+document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#tiOverlay').classList.remove('on'); });
+
+function openDraft(){
+  show('scDraft');
+  const pi = draftOrder[draftStep];
+  const p = players[pi];
+  const last = draftStep === draftOrder.length - 1;
+  $('#draftWho').innerHTML = `${PLAYER_META[pi].emoji} 轮到 <b style="color:var(--gold)">${p.name}</b> 选 3 张卡匣`
+    + `<span style="font-size:13px;color:var(--muted);font-weight:500;margin-left:10px">顺序：${orderText()}（第 ${draftStep+1}/${draftOrder.length} 位）</span>`
+    + (lastFirstNote ? `<span style="font-size:13px;color:var(--gold);font-weight:600;margin-left:10px">${lastFirstNote}</span>` : '')
+    + `<div style="font-size:13px;color:#8fa6d8;font-weight:500;margin-top:6px">先点的先出战：第 1 张打第 1 轮 · 第 2 张打第 2 轮 · 第 3 张打第 3 轮</div>`;
+  $('#confirmPick').textContent = last ? '确定，开始对战 ⚔️' : '确定，换下一位 →';
+  $('#draftQ').value = '';
+  draftSel = [];
+  renderSlots(); renderPicker(''); renderLineup();
+  $('#confirmPick').disabled = true;
+}
+
+function renderSlots(){
+  $('#draftSlots').innerHTML = [0,1,2].map(i=>{
+    const c = draftSel[i];
+    const box = c ? `<div class="slot filled" title="第 ${i+1} 战出战"><img src="${c.thumb}" alt=""></div>`
+                  : `<div class="slot">第 ${i+1} 战</div>`;
+    return `<div class="slotCol">${box}<div class="muRow">${slotMatchup(i, c)}</div></div>`;
+  }).join('');
+}
+/* 对位提示：我这轮要出的卡，对「对手第 N 战的卡」是绝佳还是不利 */
+function slotMatchup(i, mine){
+  if(!mine) return '';
+  const t = typeOf(mine);
+  const rows = [];
+  const others = mode === 'solo' ? [1, 2] : draftOrder.filter(pi => pi !== draftOrder[draftStep]);
+  for(const pi of others){
+    const oc = (players[pi].cards || [])[i];
+    if(!oc) continue;
+    const ot = typeOf(oc);
+    const mult = typeMult(t.m, ot.p);
+    const kind = mult >= 2 ? '绝佳' : (mult <= 0.5 ? '不利' : '普通');
+    const cls  = mult >= 2 ? ' good' : (mult <= 0.5 ? ' bad' : '');
+    rows.push(`<span class="mu${cls}" title="对 ${players[pi].name} 第 ${i+1} 战（${oc.name}）：${kind}">${kind}</span>`);
+  }
+  return rows.join('');
+}
+/* 对手（单机）或前面已登记的人（三人）的阵容，含属性与招式 */
+function renderLineup(){
+  const box = $('#draftLineup');
+  if(!box) return;
+  const mine = draftOrder[draftStep];
+  const list = [];
+  for(const pi of [0,1,2]){
+    if(pi === mine) continue;
+    const p = players[pi];
+    if(mode === 'solo' && pi === 0) continue;
+    if(!p.cards || !p.cards.length) continue;
+    list.push({pi, p});
+  }
+  if(!list.length){ box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = '';
+  box.innerHTML = `<div class="luTitle">${mode === 'solo'
+      ? '对手阵容（第 1/2/3 战出什么卡、什么属性一目了然，照着克制的选）'
+      : '已登记的阵容（前面的人选了什么）'}</div>`
+    + list.map(({pi, p}) => `<div class="luRow"><div class="luName">${PLAYER_META[pi].emoji} ${p.name}</div>`
+      + p.cards.map((c, i) => {
+          const t = typeOf(c);
+          const st = (window.MEZSTATS || {})[c.id] || {};
+          const off = Math.max(st.atk || 0, st.spa || 0);
+          return `<div class="luCard">
+            <div class="luIdx">第 ${i+1} 战</div>
+            <img src="${c.thumb}" alt="">
+            <div class="luNm" title="${c.name} · ${EN(c)}">${c.name}</div>
+            <div class="luTy">${(t.p || []).map(x => tiChip(x, 'sm')).join('')}</div>
+            <div class="luMv" style="color:${tiColor(t.m)}">${(t.ms || [{mv:t.mv, m:t.m}]).map(m =>
+              `${tiInfo(m.m).icon} ${m.mv || tiInfo(m.m).cn}`).join(' · ') || '—'}</div>
+            <div class="luSt">HP ${st.hp || '—'} · 攻 ${off || '—'} · 速 ${st.spe || '—'}</div>
+          </div>`;
+        }).join('') + '</div>').join('');
+}
+
+function renderPicker(q){
+  const qq = q.trim().toLowerCase();
+  let pool = CARDS;
+  if (onlyOwnPick && OWNED.size) pool = pool.filter(c => OWNED.has(c.id));
+  const kq = enKey(qq);
+  const list = qq ? pool.filter(c=> c.name.toLowerCase().includes(qq) || c.no.toLowerCase().includes(qq)
+    || SIMP(c).includes(qq)
+    || EN(c).toLowerCase().includes(qq) || (kq.length >= 2 && enKey(EN(c)).includes(kq))) : pool;
+  const box = $('#picker');
+  box.innerHTML = '';
+  if (!list.length) {
+    box.innerHTML = '<div class="hint" style="grid-column:1/-1">没有符合条件的卡。'
+      + (onlyOwnPick ? '（「只看我有的」开着，可以取消它）' : '') + '</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  list.slice(0, 400).forEach(c=>{
+    const d = document.createElement('div');
+    d.className='pk' + (draftSel.find(s=>s.id===c.id)?' sel':'') + (OWNED.has(c.id)?' has':'');
+    d.innerHTML = `<span class="mark">✓</span><span class="hasmark">★</span>`
+      + `<img loading="lazy" src="${c.thumb}" alt="" onload="this.parentElement.classList.toggle('tall', this.naturalHeight > this.naturalWidth)"><div class="pn">${c.name}</div><div class="pen">${EN(c)}</div>`
+      + pickerTypes(c)
+      + `<div class="pst">HP ${combatStats(c).hp} · 攻 ${combatStats(c).atk}</div>`;
+    d.onclick = ()=>togglePick(c);
+    frag.appendChild(d);
+  });
+  box.appendChild(frag);
+}
+
+/* 选卡列表里每张卡的属性小色块（方便按属性挑） */
+function pickerTypes(c){
+  const t = typeOf(c);
+  const chips = (t.p || []).map(x => tiChip(x, 'sm')).join('');
+  const ms = (t.ms || []).map(m =>
+    `<span class="pkMove" style="color:${tiColor(m.m)}">${m.mv || tiInfo(m.m).cn}</span>`).join('');
+  return `<div class="pty">${chips}${ms}</div>`;
+}
+function togglePick(c){
+  const i = draftSel.findIndex(s=>s.id===c.id);
+  if(i>=0){ draftSel.splice(i,1); }
+  else {
+    if(draftSel.length>=3){ beep(200,.08,'sine',.05); return; }
+    draftSel.push(c); sfxSelect();
+  }
+  renderSlots(); renderPicker($('#draftQ').value);
+  $('#confirmPick').disabled = draftSel.length<3;
+}
+
+$('#draftQ').oninput = e => renderPicker(e.target.value);
+$('#ownCount').textContent = OWNED.size ? `（${OWNED.size} 张）` : '（还没认出卡，发照片给我就能用）';
+$('#onlyOwn').onchange = e => {
+  onlyOwnPick = e.target.checked;
+  if (onlyOwnPick && !OWNED.size) { onlyOwnPick = false; e.target.checked = false; beep(200,.08,'sine',.05); }
+  renderPicker($('#draftQ').value);
+};
+$('#randPick').onclick = ()=>{
+  if(!draftOrder.length || draftOrder[draftStep] === undefined) return;   // 选卡界面没开时乱点 → 直接忽略
+  draftSel = [];
+  const pool = [...CARDS];
+  while(draftSel.length<3 && pool.length){
+    draftSel.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }
+  renderSlots(); renderPicker($('#draftQ').value);
+  $('#confirmPick').disabled = false;
+  beep(880,.08,'triangle',.06);
+};
+$('#confirmPick').onclick = ()=>{
+  const pi = draftOrder[draftStep];
+  if(pi === undefined || !players[pi]) return;    // 选卡已结束 / 界面没开时乱点 → 忽略（不然会崩）
+  players[pi].cards = [...draftSel];
+  draftStep++;
+  // 单机挑战：对手的卡进入选卡前就抽好并公开了，这里直接用
+  if(mode==='solo' && draftStep >= draftOrder.length){
+    startBattle();
+    return;
+  }
+  if(draftStep < draftOrder.length) openDraft(); else startBattle();
+};
+
+/* ---------- 3. 对战（动画版） ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const MOVE_NAMES = ['十万伏特','喷射火焰','冰冻光束','阳光烈焰','暗影球','铁尾','水流喷射','电光一闪',
+  '龙之怒','暴风雪','空气斩','尖石冲击','月亮之力','精神强念','终极冲击','流星群','火焰轮','雷电拳'];
+let fighters = [], koOrder = [], busy = false;
+
+/* 真实六维 → 战斗属性。缺数值的卡用「全池中位数」兜底
+   （以前是 攻110~180 / 血170~210 随机，比全池中位 攻90/血120 高一截，等于把没数值的弱卡偷偷变强） */
+const MED_STATS = {atk:90, def:79, spe:70, hp:120};
+/* 逆袭觉醒（弱卡翻盘机会）：本轮战力 < 最强 60% 视为弱卡，开局 35% 概率觉醒 */
+const UPSET_RATIO = 0.60, UPSET_CHANCE = 0.30, UPSET_MULT = 3.0;
+/* 觉醒附带的「不屈」：觉醒的弱卡第一次被打到 0 血时留 1 血不倒（每轮一次） */
+function combatStats(card){
+  const st = (window.MEZSTATS || {})[card.id] || {};
+  const atk = Math.max(st.atk||0, st.spa||0) || MED_STATS.atk;
+  const def = Math.max(st.def||0, st.spd||0) || MED_STATS.def;
+  const spe = st.spe || MED_STATS.spe;
+  const hp  = st.hp  || MED_STATS.hp;
+  // 趣味数值：速度快好闪避（4%~18%），攻击高易暴击（5%~20%）
+  const dodge = Math.min(0.18, 0.04 + spe/1500);
+  const crit  = Math.min(0.20, 0.05 + atk/1600);
+  const power = atk * (300/(300 + def)) * hp;   // 纸面战力，用来判「弱卡」
+  return {atk, def, spe, hp, dodge, crit, power};
+}
+function calcDamage(att, tgt, mult){
+  if(mult === undefined) mult = typeMult(att.mtype, tgt.ptypes);
+  const boost = mult >= 2 ? TYPE_BOOST.super : (mult <= 0.5 ? TYPE_BOOST.weak : 1);
+  const raw = 0.44 * att.atk * (300/(300 + tgt.def)) * (0.92 + Math.random()*0.16) * boost;
+  return Math.max(6, Math.round(raw));
+}
+/* 双招式：出招时自动挑对当前对手更有利的那一招（属性克制收益最大化） */
+function pickMove(att, tgt){
+  const ms = (att.moves && att.moves.length) ? att.moves : [{mv: att.move, m: att.mtype}];
+  let best = ms[0], bestMult = typeMult(ms[0].m, tgt.ptypes);
+  for(const m of ms.slice(1)){
+    const v = typeMult(m.m, tgt.ptypes);
+    if(v > bestMult){ best = m; bestMult = v; }
+  }
+  return {mv: best.mv || '', m: best.m, mult: bestMult};
+}
+
+/* ---------- 属性相剋 ---------- */
+const TYPECHART = window.MEZCHART || {};
+const TYPEDATA  = window.MEZTYPE  || {};
+const TYPE_CN = {normal:'一般', fire:'火', water:'水', electric:'电', grass:'草', ice:'冰',
+  fighting:'格斗', poison:'毒', ground:'地面', flying:'飞行', psychic:'超能', bug:'虫',
+  rock:'岩石', ghost:'幽灵', dragon:'龙', dark:'恶', steel:'钢', fairy:'妖精'};
+const TYPE_BOOST = {super: 2.0, weak: 0.75};
+const typeOf = card => TYPEDATA[card.id] || {m:'normal', mv:'', p:[]};
+const typeCn = t => TYPE_CN[t] || t || '';
+const TYPE_COLOR = {normal:'#8f8f7a', fire:'#e2603a', water:'#3f8ede', electric:'#d8a713', grass:'#4faa4a',
+  ice:'#5fc7d8', fighting:'#c2451f', poison:'#9b3f9b', ground:'#c9a44a', flying:'#7f8fe0',
+  psychic:'#e0548a', bug:'#8faa1f', rock:'#a89448', ghost:'#6b4f9b', dragon:'#5a4ae0',
+  dark:'#5c4a3a', steel:'#8f96a8', fairy:'#e08fd0'};
+function typeChips(f){
+  const pt = (f.ptypes || []).map(t => tiChip(t, 'big')).join('');
+  const ms = (f.moves && f.moves.length) ? f.moves
+           : (f.move ? [{mv: f.move, m: f.mtype}] : []);
+  const mv = ms.map(m =>
+    `<span class="mvname" style="color:${tiColor(m.m)}">${tiInfo(m.m).icon} ${m.mv || tiInfo(m.m).cn}</span>`).join('');
+  const dual = ms.length > 1 ? '<span class="dualBadge">双招式</span>' : '';
+  return pt + dual + mv;
+}
+/* 招式属性 × 对手属性 → 倍率（免疫当「不利」处理，避免打不动拖死一局） */
+function typeMult(mtype, ptypes){
+  let m = 1;
+  for(const p of (ptypes || [])){
+    const v = (TYPECHART[mtype] || {})[p];
+    if(v !== undefined) m *= v;
+  }
+  if(m === 0) m = 0.5;
+  return Math.min(4, m);
+}
+
+function startBattle(){
+  round = 0; scores=[0,0,0]; hpTotal=[0,0,0]; logLines=[];
+  show('scBattle');
+  nextRound();
+}
+
+function nextRound(){
+  round++;
+  if(round>3){ finish(); return; }
+  // 固定出战顺序：登记时的第 1 张打第 1 轮，第 2 张打第 2 轮，第 3 张打第 3 轮
+  roundCards = players.map(p => p.cards[round - 1] || p.cards[p.cards.length - 1]);
+  koOrder = [];
+  fighters = roundCards.map((c,i)=>{
+    const cs = combatStats(c);
+    const td = typeOf(c);
+    return {i, card:c, atk:cs.atk, def:cs.def, spe:cs.spe, hp:cs.hp, hpMax:cs.hp,
+            dodge:cs.dodge, crit:cs.crit, power:cs.power,
+            mtype:td.m, ptypes:td.p || [], move:td.mv || '', moves:td.ms || []};
+  });
+  // 逆袭觉醒：本轮战力不到场上最强 60% 的算「弱卡」，开局有 35% 概率觉醒（攻×2.5 血×2.5 闪避+10% 暴击+5%）
+  const maxPw = Math.max(...fighters.map(f=>f.power));
+  fighters.forEach(f=>{ f.weak = f.power < UPSET_RATIO * maxPw; });
+  renderFighters();
+  $('#roundTitle').textContent = `第 ${round} 轮 / 共 3 轮 · 谁是最强卡匣？`;
+  $('#battleBtn').style.display = '';
+  $('#battleBtn').disabled = false;
+  $('#battleBtn').textContent = '⚔️ 开始战斗！';
+  $('#nextBtn').style.display = 'none';
+  renderScore(false);
+}
+
+function renderFighters(){
+  $('#fxlayer').innerHTML = '';
+  $('#fighters').innerHTML = fighters.map((f,i)=>{
+    const c = f.card;
+    return `<div class="fighter in" id="f${i}" style="animation-delay:${i*90}ms">
+      <div class="crown">👑</div>
+      <div class="awakebadge" id="ab${i}" style="display:none">⚡ 逆袭觉醒</div>
+      <div class="cardbox"><img src="${c.thumb}" alt=""></div>
+      <div class="fname">${PLAYER_META[i].emoji} ${players[i].name}</div>
+      <div class="fmon">${c.name} · ${EN(c)} · ${c.no}</div>
+      <div class="ftype">${typeChips(f)}</div>
+      ${statsLine(c)}
+      <div class="hpbar" id="hb${i}"><i id="b${i}" style="width:100%"></i></div>
+      <div class="hpnum" id="hn${i}">HP ${f.hp} / ${f.hpMax}</div>
+      <div class="fluck" id="fl${i}">闪避 ${Math.round(f.dodge*100)}% · 暴击 ${Math.round(f.crit*100)}%${f.weak ? ` · <b class="up">⚡逆袭 ${Math.round(UPSET_CHANCE*100)}%</b>` : ''}</div>
+    </div>`;
+  }).join('');
+  // 入场动画结束后移除 in 类（否则会盖住后面的 win/hit 动画）
+  setTimeout(()=>document.querySelectorAll('.fighter.in').forEach(el=>{
+    el.classList.remove('in'); el.style.animationDelay='';
+  }), 750);
+}
+
+function renderScore(bump){
+  $('#scoreboard').innerHTML = players.map((p,i)=>
+    `<div class="sb" id="sb${i}"><div class="n">${PLAYER_META[i].emoji} ${p.name}</div><div class="v">${scores[i]}</div></div>`
+  ).join('');
+  if(bump){
+    [0,1,2].forEach(i=>{
+      const el = $('#sb'+i); if(!el) return;
+      setTimeout(()=>{ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }, i*90);
+    });
+  }
+}
+
+function applyHp(f){
+  const pct = Math.max(0, f.hp) / f.hpMax * 100;
+  const bar = $('#b'+f.i), wrap = $('#hb'+f.i), num = $('#hn'+f.i);
+  if(bar) bar.style.width = pct + '%';
+  if(wrap){ wrap.classList.toggle('mid', pct<=60 && pct>28); wrap.classList.toggle('low', pct<=28); }
+  if(num) num.textContent = `HP ${Math.max(0,f.hp)} / ${f.hpMax}`;
+  if(pct <= 28 && pct > 0) beep(880,.05,'square',.03);
+}
+
+function banner(text, ko){
+  const b = $('#bigbanner');
+  b.textContent = text;
+  b.classList.toggle('ko', !!ko);
+  b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+}
+function shakeArena(){
+  const a = $('#arena');
+  a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake');
+  setTimeout(()=>a.classList.remove('shake'), 460);
+}
+function stagePos(el){
+  const s = $('#stage').getBoundingClientRect(), r = el.getBoundingClientRect();
+  return {x: r.left - s.left + r.width/2, y: r.top - s.top + r.height*0.42};
+}
+function showMove(el, name){
+  const m = document.createElement('div');
+  m.className = 'movename'; m.textContent = name + '！';
+  el.appendChild(m);
+  setTimeout(()=>m.remove(), 1000);
+}
+function hitFX(tel, dmg, big, crit){
+  const {x,y} = stagePos(tel), layer = $('#fxlayer');
+  // 命中闪光（暴击 → 金色整屏脉冲）
+  const flash = $('#flash');
+  flash.style.setProperty('--fx', x+'px');
+  flash.style.setProperty('--fy', y+'px');
+  flash.classList.remove('show','crit'); void flash.offsetWidth;
+  if(crit) flash.classList.add('crit');
+  flash.classList.add('show');
+  // 火花
+  const n = crit ? 26 : (big ? 16 : 10);
+  for(let i=0;i<n;i++){
+    const sp = document.createElement('div');
+    sp.className = 'spark';
+    const ang = Math.random()*Math.PI*2, dist = 50 + Math.random()*90;
+    sp.style.left = x+'px'; sp.style.top = y+'px';
+    sp.style.setProperty('--dx', (Math.cos(ang)*dist)+'px');
+    sp.style.setProperty('--dy', (Math.sin(ang)*dist)+'px');
+    sp.style.animationDelay = Math.floor(Math.random()*60)+'ms';
+    layer.appendChild(sp);
+    setTimeout(()=>sp.remove(), 800);
+  }
+  // 伤害数字
+  const d = document.createElement('div');
+  d.className = 'dmg' + (crit ? ' crit' : '');
+  d.style.left = x+'px'; d.style.top = (y-26)+'px';
+  d.textContent = '-' + dmg + (crit ? '!!' : big ? '!' : '');
+  layer.appendChild(d);
+  setTimeout(()=>d.remove(), 1100);
+}
+
+/* 音效：滑音 / 噪声 */
+function sweep(f1,f2,dur,type='sawtooth',gain=.05){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state === 'suspended') AC.resume();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type;
+    o.frequency.setValueAtTime(f1, AC.currentTime);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40,f2), AC.currentTime+dur);
+    o.connect(g); g.connect(AC.destination);
+    g.gain.setValueAtTime(gain, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime+dur);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+function noise(dur=.18, gain=.09){
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state === 'suspended') AC.resume();
+    const len = Math.floor(AC.sampleRate*dur);
+    const buf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i] = (Math.random()*2-1) * (1 - i/len);
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const g = AC.createGain(); g.gain.value = gain;
+    const f = AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value = 900;
+    src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+  }catch(e){}
+}
+
+async function doAttack(att, tgt){
+  const ael = $('#f'+att.i), tel = $('#f'+tgt.i);
+  if(!ael || !tel) return;
+  const ra = ael.getBoundingClientRect(), rb = tel.getBoundingClientRect();
+  const dx = (rb.left + rb.width/2) - (ra.left + ra.width/2);
+  const dir = dx >= 0 ? 1 : -1;
+  const chosen = pickMove(att, tgt);
+  showMove(ael, chosen.mv || MOVE_NAMES[Math.floor(Math.random()*MOVE_NAMES.length)]);
+  ael.classList.add('attack');
+  sfxSkill(chosen.m);                       // 招式音效（按实际出的招式属性）
+  // 蓄力后撤
+  ael.style.transition = 'transform .2s ease-out';
+  ael.style.transform = `translateX(${-dir*16}px) scale(1.06) rotate(${-dir*3}deg)`;
+  await sleep(210);
+  // 冲刺
+  ael.style.transition = 'transform .2s cubic-bezier(.3,1.5,.5,1)';
+  ael.style.transform = `translateX(${dx*0.6}px) scale(1.18)`;
+  await sleep(170);
+  // ① 闪避判定（速度快好闪避）
+  if(Math.random() < tgt.dodge){
+    tel.classList.add('dodging');
+    floatText(tel, '闪开啦！', 'miss');
+    sfxDodge();
+    await sleep(440);
+    tel.classList.remove('dodging');
+    ael.style.transition = 'transform .24s cubic-bezier(.2,.9,.3,1)';
+    ael.style.transform = '';
+    ael.classList.remove('attack');
+    await sleep(180);
+    return;
+  }
+  // ② 暴击判定 + 伤害
+  const crit = Math.random() < att.crit;
+  const mult = chosen.mult;
+  let dmg = calcDamage(att, tgt, mult);
+  if(crit) dmg = Math.round(dmg * 1.6);
+  tgt.hp = Math.max(0, tgt.hp - dmg);
+  // 属性相剋提示
+  if(mult >= 2){ floatText(tel, '效果絕佳！', 'superTag'); sfxSuper(); }
+  else if(mult <= 0.5){ floatText(tel, '效果不理想…', 'weakTag'); sfxWeak(); }
+  // 不屈：觉醒的弱卡第一次被打倒时留 1 血
+  if(tgt.hp <= 0 && tgt.undo){
+    tgt.hp = 1; tgt.undo = false;
+    floatText(tel, '不屈！', 'critTag');
+    sfxUndo();
+  }
+  hitFX(tel, dmg, crit || tgt.hp <= 0, crit);
+  tel.classList.add('hit');
+  if(crit){
+    floatText(tel, '暴击！', 'critTag');
+    sfxCrit();
+    shakeArena(); setTimeout(shakeArena, 100);
+  } else {
+    shakeArena();
+  }
+  sfxHit();
+  applyHp(tgt);
+  await sleep(320);
+  tel.classList.remove('hit');
+  ael.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1)';
+  ael.style.transform = '';
+  ael.classList.remove('attack');
+  await sleep(180);
+}
+
+function floatText(el, text, kind){
+  const layer = $('#fxlayer');
+  const big = (kind === 'miss' || kind === 'critTag');
+  const d = document.createElement('div');
+  d.className = 'ft ' + (kind || '') + (big ? ' big' : '');
+  const {x,y} = stagePos(el);
+  let s = null, r = null;
+  if(big){
+    // 大号提示锚在卡面正上方的留白带（.fighters 的 padding-top）里，不再压卡面
+    s = $('#stage').getBoundingClientRect(); r = el.getBoundingClientRect();
+    d.style.left = (r.left - s.left + r.width/2)+'px';
+    d.style.top  = (r.top - s.top - 64)+'px';
+  } else {
+    d.style.left = x+'px'; d.style.top = (y-10)+'px';
+  }
+  d.textContent = text;
+  layer.appendChild(d);
+  if(big){
+    // 窄屏（手机）时把大号提示夹在舞台范围内，别跑出屏幕
+    const sw = s.width, dw = d.offsetWidth;
+    const want = r.left - s.left + r.width/2;
+    const clamped = Math.max(dw/2 + 4, Math.min(sw - dw/2 - 4, want));
+    if(clamped !== want) d.style.left = clamped + 'px';
+  }
+  setTimeout(()=>d.remove(), 1300);
+}
+
+async function doKO(f){
+  const el = $('#f'+f.i); if(!el) return;
+  el.classList.remove('hit','attack');
+  el.style.transform = '';
+  el.style.animationDelay = '';
+  el.classList.add('dead');
+  banner('K.O.!', true);
+  sfxKO();
+  await sleep(700);
+}
+
+async function runBattleRound(){
+  if(busy) return;
+  busy = true;
+  $('#battleBtn').disabled = true;
+  banner(`第 ${round} 轮 · 开打！`);
+  sfxBanner();
+  await sleep(820);
+  // ⚡ 逆袭觉醒：弱卡以弱打强的机会
+  const awakeList = fighters.filter(f => f.weak && Math.random() < UPSET_CHANCE);
+  if(awakeList.length){
+    banner('⚡ 逆袭觉醒！');
+    awakeList.forEach((f, k)=>{
+      setTimeout(()=>{
+        f.atk   = Math.round(f.atk * UPSET_MULT);
+        f.hpMax = Math.round(f.hpMax * UPSET_MULT);
+        f.hp    = f.hpMax;
+        f.dodge = Math.min(0.35, f.dodge + 0.10);
+        f.crit  = Math.min(0.30, f.crit + 0.05);
+        f.awake = true;
+        f.undo  = true;
+        const el = $('#f'+f.i); if(el) el.classList.add('awake');
+        const ab = $('#ab'+f.i); if(ab) ab.style.display = '';
+        const fl = $('#fl'+f.i);
+        if(fl) fl.innerHTML = `闪避 ${Math.round(f.dodge*100)}% · 暴击 ${Math.round(f.crit*100)}% · <b class="up">⚡觉醒 ×${UPSET_MULT} · 不屈</b>`;
+        applyHp(f);
+        sfxAwaken();
+      }, k*220);
+    });
+    await sleep(1250);
+  }
+  const order = [...fighters].sort((a,b)=> b.spe - a.spe);
+  let ptr = 0, guard = 0;
+  while(fighters.filter(f=>f.hp>0).length > 1 && guard < 24){
+    guard++;
+    let att = null;
+    for(let k=0;k<order.length;k++){
+      const cand = order[(ptr+k)%order.length];
+      if(cand.hp > 0){ att = cand; ptr = (ptr+k+1)%order.length; break; }
+    }
+    if(!att) break;
+    const alive = fighters.filter(f=> f !== att && f.hp > 0);
+    if(!alive.length) break;
+    const tgt = alive[Math.floor(Math.random()*alive.length)];
+    await doAttack(att, tgt);
+    if(tgt.hp <= 0){ koOrder.push(tgt.i); await doKO(tgt); }
+    await sleep(120);
+  }
+  settleRound();
+  busy = false;
+}
+
+function settleRound(){
+  const ranked = [...fighters].sort((a,b)=>{
+    const aAlive = a.hp > 0, bAlive = b.hp > 0;
+    if(aAlive !== bAlive) return aAlive ? -1 : 1;       // 活着的排前面
+    if(aAlive) return b.hp - a.hp;                       // 都活着：血多的高
+    return koOrder.indexOf(b.i) - koOrder.indexOf(a.i);  // 都倒下：后倒的高
+  });
+  ranked.forEach((f, idx)=>{ scores[f.i] += (3 - idx); });
+  fighters.forEach(f=>{ hpTotal[f.i] += Math.max(0, f.hp); });   // 同分时看三轮总剩血（可解释、非随机）
+  const winner = ranked[0];
+  $('#f'+winner.i)?.classList.add('win');
+  banner(`${players[winner.i].name} 获胜！`);
+  winFanfare();
+  beep(1046,.22,'triangle',.08);
+  renderScore(true);
+  const medals = ['🥇','🥈','🥉'];
+  const names = ranked.map((f,idx)=>`${medals[idx]}${players[f.i].name}`).join('  ');
+  const hpTxt = ranked.map(f=>`${f.card.name} ${Math.max(0,f.hp)}/${f.hpMax}`).join(' · ');
+  logLines.push(`<b>第 ${round} 轮</b>：${names} <span style="opacity:.65">（${hpTxt}）</span>`);
+  $('#battleBtn').style.display = 'none';
+  $('#nextBtn').style.display = '';
+  $('#nextBtn').textContent = round<3 ? '下一轮 →' : '看最终结果 🏆';
+  $('#nextBtn').disabled = false;
+}
+
+$('#battleBtn').onclick = ()=> runBattleRound();
+$('#nextBtn').onclick = ()=>{ if(round>=3) finish(); else nextRound(); };
+
+/* ---------- 4. 结果 ---------- */
+function finish(){
+  show('scResult');
+  const tied = scores[0]===scores[1] || scores[1]===scores[2] || scores[0]===scores[2];
+  const ranked = [0,1,2].map(i=>({i, s:scores[i]}))
+    .sort((a,b)=> b.s-a.s || hpTotal[b.i]-hpTotal[a.i] || Math.random()-.5);
+  const medals = ['🥇','🥈','🥉'];
+  const cls = ['first','second',''];
+  $('#podium').innerHTML = ranked.map((o,idx)=>{
+    const p = players[o.i];
+    return `<div class="pod ${cls[idx]}">
+      <div class="medal">${medals[idx]}</div>
+      <div class="nm">${PLAYER_META[o.i].emoji} ${p.name}</div>
+      <div class="sc">第 ${idx+1} 名 · 总分 ${o.s}</div>
+      <div class="sc" style="margin-top:6px">${p.cards.map(c=>c.name).join(' / ')}</div>
+    </div>`;
+  }).join('');
+  $('#logbox').innerHTML = logLines.join('<br>');
+  const tn = $('#tieNote');
+  if (tied) {
+    tn.style.display = 'block';
+    tn.innerHTML = `⚖️ 总分有并列 → 按三轮总剩血排名：` +
+      ranked.map(o=>`<b>${players[o.i].name} ${hpTotal[o.i]}</b>`).join(' · ');
+  } else {
+    tn.style.display = 'none'; tn.innerHTML = '';
+  }
+  winFanfare();
+  // 清掉 _used 标记
+  players.forEach(p=>p.cards.forEach(c=>delete c._used));
+}
+
+$('#againBtn').onclick = ()=>{ players.forEach(p=>p.cards.forEach(c=>delete c._used)); startBattle(); };
+$('#resetBtn').onclick = ()=>{ show('scSetup'); };
+</script>
+</body>
+</html>

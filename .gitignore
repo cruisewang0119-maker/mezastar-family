@@ -1,0 +1,11 @@
+# 临时 OCR 裁图（生成的中间产物，不进仓库）
+data/_panel2x/
+data/_panel3x/
+# 备份与原始抓取
+*.bak
+data/cards_raw.json
+# 截图与脚本二进制
+screenshots/
+scripts/vision_ocr
+# 系统
+.DS_Store
