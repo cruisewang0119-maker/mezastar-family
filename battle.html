@@ -74,6 +74,11 @@
   .pk .hasmark{position:absolute;top:8px;left:8px;color:#5ce48a;font-size:13px;display:none;
     text-shadow:0 0 8px rgba(92,228,138,.6)}
   .pk.has .hasmark{display:block}
+  /* 👑 固定保留卡 */
+  .pk .keepmark{position:absolute;top:6px;right:6px;font-size:17px;display:none;
+    filter:drop-shadow(0 0 8px rgba(255,200,60,.9));z-index:3}
+  .pk.keep .keepmark{display:block}
+  .pk.keep{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,212,81,.55) inset,0 0 18px rgba(255,180,40,.35)}
   .onlyOwn{font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
   .onlyOwn input{vertical-align:-2px;margin-right:5px;accent-color:#5ce48a}
   .pk.sel .mark{display:block}
@@ -92,6 +97,20 @@
     60%{transform:translate(6px,-3px)}
     80%{transform:translate(-3px,2px)}}
   .roundTitle{text-align:center;font-size:15px;color:var(--muted);letter-spacing:2px}
+  .matchup{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 2px}
+  .mu{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;
+    font-size:14px;font-weight:800;border:1px solid var(--line);background:rgba(255,255,255,.06);
+    white-space:nowrap;letter-spacing:.2px}
+  .mu .arr{opacity:.75;font-size:12px}
+  .mu .tir{font-weight:700;font-size:13px}
+  .mu.sup{background:linear-gradient(180deg,rgba(255,196,64,.30),rgba(255,120,20,.16));
+    border-color:rgba(255,205,95,.8);color:#fff4d2;box-shadow:0 0 20px rgba(255,180,50,.35)}
+  .mu.sup .x{color:#ffd451}
+  .mu.weak{background:rgba(120,150,200,.16);border-color:rgba(140,170,220,.45);color:#c9d5ef}
+  .mu.weak .x{color:#9fb4e0}
+  .mu.neutral{font-weight:600;color:#9aa8cf}
+  .matchup.pulse{animation:muPulse .72s ease-in-out 2}
+  @keyframes muPulse{0%,100%{filter:none;transform:none}50%{filter:brightness(1.4);transform:scale(1.035)}}
   .stage{position:relative}
   .fighters{display:flex;justify-content:center;align-items:flex-end;gap:12px;flex-wrap:nowrap;
     padding-top:96px}
@@ -461,6 +480,7 @@
   <section class="screen" id="scBattle">
     <div class="panel arena" id="arena">
       <div class="roundTitle" id="roundTitle">第 1 轮 / 共 3 轮</div>
+      <div class="matchup" id="matchup"></div>
       <div class="stage" id="stage">
         <div class="fighters" id="fighters"></div>
         <div class="fxlayer" id="fxlayer"></div>
@@ -499,6 +519,7 @@
 <script src="data/typechart.js"></script>
 <script src="data/typeinfo.js"></script>
 <script src="data/evolutions.js"></script>
+<script src="data/roster.js"></script>
 <script>
 /* ---------- 星空 ---------- */
 (function(){
@@ -794,20 +815,31 @@ $('#tiClose').onclick = () => $('#tiOverlay').classList.remove('on');
 $('#tiOverlay').onclick = e => { if(e.target === $('#tiOverlay')) $('#tiOverlay').classList.remove('on'); };
 document.addEventListener('keydown', e => { if(e.key === 'Escape') $('#tiOverlay').classList.remove('on'); });
 
+/* 👑 固定保留卡（谁赢了谁保留一张，下次继续从它出）：读 data/roster.js */
+function keepCardFor(name){
+  try{
+    const id = (window.MEZROSTER && window.MEZROSTER.players && (window.MEZROSTER.players[name]||{}).keep) || null;
+    if(!id) return null;
+    return CARDS.find(c => c.id === id) || null;
+  }catch(e){ return null; }
+}
 function openDraft(){
   show('scDraft');
   const pi = draftOrder[draftStep];
   const p = players[pi];
   const last = draftStep === draftOrder.length - 1;
+  const kc = keepCardFor(p.name);
   $('#draftWho').innerHTML = `${PLAYER_META[pi].emoji} 轮到 <b style="color:var(--gold)">${p.name}</b> 选 3 张卡匣`
     + `<span style="font-size:13px;color:var(--muted);font-weight:500;margin-left:10px">顺序：${orderText()}（第 ${draftStep+1}/${draftOrder.length} 位）</span>`
     + (lastFirstNote ? `<span style="font-size:13px;color:var(--gold);font-weight:600;margin-left:10px">${lastFirstNote}</span>` : '')
-    + `<div style="font-size:13px;color:#8fa6d8;font-weight:500;margin-top:6px">先点的先出战：第 1 张打第 1 轮 · 第 2 张打第 2 轮 · 第 3 张打第 3 轮</div>`;
+    + `<div style="font-size:13px;color:#8fa6d8;font-weight:500;margin-top:6px">先点的先出战：第 1 张打第 1 轮 · 第 2 张打第 2 轮 · 第 3 张打第 3 轮</div>`
+    + (kc ? `<div style="font-size:14px;color:var(--gold);font-weight:800;margin-top:6px">👑 保留卡已自动带在第 1 战：${kc.name}（再选 2 张就行）</div>` : '');
   $('#confirmPick').textContent = last ? '确定，开始对战 ⚔️' : '确定，换下一位 →';
   $('#draftQ').value = '';
   draftSel = [];
+  if(kc) draftSel.push(kc);          // 保留卡锁在第 1 战
   renderSlots(); renderPicker(''); renderLineup();
-  $('#confirmPick').disabled = true;
+  $('#confirmPick').disabled = draftSel.length < 3;
 }
 
 function renderSlots(){
@@ -886,10 +918,12 @@ function renderPicker(q){
     return;
   }
   const frag = document.createDocumentFragment();
+  const curPiK = draftOrder[draftStep];
+  const keepId = (curPiK !== undefined && players[curPiK]) ? ((keepCardFor(players[curPiK].name)||{}).id || null) : null;
   list.slice(0, 400).forEach(c=>{
     const d = document.createElement('div');
-    d.className='pk' + (draftSel.find(s=>s.id===c.id)?' sel':'') + (OWNED.has(c.id)?' has':'');
-    d.innerHTML = `<span class="mark">✓</span><span class="hasmark">★</span>`
+    d.className='pk' + (draftSel.find(s=>s.id===c.id)?' sel':'') + (OWNED.has(c.id)?' has':'') + (keepId===c.id?' keep':'');
+    d.innerHTML = `<span class="mark">✓</span><span class="hasmark">★</span>` + (keepId===c.id ? `<span class="keepmark">👑</span>` : '')
       + `<img loading="lazy" src="${c.thumb}" alt="" onload="this.parentElement.classList.toggle('tall', this.naturalHeight > this.naturalWidth)"><div class="pn">${c.name}</div><div class="pen">${EN(c)}</div>`
       + pickerTypes(c)
       + `<div class="pst">HP ${combatStats(c).hp} · 攻 ${combatStats(c).atk}</div>`;
@@ -908,8 +942,13 @@ function pickerTypes(c){
   return `<div class="pty">${chips}${ms}</div>`;
 }
 function togglePick(c){
+  const curPi = draftOrder[draftStep];
+  const kc = (curPi !== undefined && players[curPi]) ? keepCardFor(players[curPi].name) : null;
   const i = draftSel.findIndex(s=>s.id===c.id);
-  if(i>=0){ draftSel.splice(i,1); }
+  if(i>=0){
+    if(kc && kc.id === c.id){ beep(200,.08,'sine',.05); return; }   // 保留卡不能取消
+    draftSel.splice(i,1);
+  }
   else {
     if(draftSel.length>=3){ beep(200,.08,'sine',.05); return; }
     draftSel.push(c); sfxSelect();
@@ -928,7 +967,10 @@ $('#onlyOwn').onchange = e => {
 $('#randPick').onclick = ()=>{
   if(!draftOrder.length || draftOrder[draftStep] === undefined) return;   // 选卡界面没开时乱点 → 直接忽略
   draftSel = [];
-  const pool = [...CARDS];
+  const curPi = draftOrder[draftStep];
+  const kc = players[curPi] ? keepCardFor(players[curPi].name) : null;
+  if(kc) draftSel.push(kc);                                   // 保留卡先占第 1 战
+  const pool = CARDS.filter(c => !draftSel.some(s => s.id === c.id));
   while(draftSel.length<3 && pool.length){
     draftSel.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
   }
@@ -959,8 +1001,9 @@ let fighters = [], koOrder = [], busy = false;
    （以前是 攻110~180 / 血170~210 随机，比全池中位 攻90/血120 高一截，等于把没数值的弱卡偷偷变强） */
 const MED_STATS = {atk:90, def:79, spe:70, hp:120};
 /* 逆袭觉醒（弱卡翻盘机会）：本轮战力 < 最强 60% 视为弱卡，开局 35% 概率觉醒 */
-const UPSET_RATIO = 0.60, UPSET_CHANCE = 0.30, UPSET_MULT = 3.0;
-/* 觉醒附带的「不屈」：觉醒的弱卡第一次被打到 0 血时留 1 血不倒（每轮一次） */
+const UPSET_RATIO = 0.60, UPSET_CHANCE = 0.45, UPSET_MULT = 3.0, UPSET_FLOOR = 1.0;
+/* 觉醒附带的「不屈」：觉醒的弱卡第一次被打到 0 血时留 1 血不倒（每轮一次）
+   UPSET_FLOOR：觉醒后攻/血至少拉到「场上最强那张」的 100%（弱卡变同级玻璃大炮，逆袭感更强） */
 function combatStats(card){
   const st = (window.MEZSTATS || {})[card.id] || {};
   const atk = Math.max(st.atk||0, st.spa||0) || MED_STATS.atk;
@@ -1046,6 +1089,7 @@ function nextRound(){
   const maxPw = Math.max(...fighters.map(f=>f.power));
   fighters.forEach(f=>{ f.weak = f.power < UPSET_RATIO * maxPw; });
   renderFighters();
+  renderMatchup();
   $('#roundTitle').textContent = `第 ${round} 轮 / 共 3 轮 · 谁是最强卡匣？`;
   $('#battleBtn').style.display = '';
   $('#battleBtn').disabled = false;
@@ -1075,6 +1119,36 @@ function renderFighters(){
   setTimeout(()=>document.querySelectorAll('.fighter.in').forEach(el=>{
     el.classList.remove('in'); el.style.animationDelay='';
   }), 750);
+}
+
+/* 开局「克制关系条」：把 6 个方向里打得痛的（×2 起）和打不痛的（×0.75）都摆出来 */
+function renderMatchup(){
+  const box = $('#matchup'); if(!box) return;
+  const sup = [], weak = [];
+  for(let a=0;a<3;a++){
+    if(fighters[a].hp <= 0) continue;
+    for(let b=0;b<3;b++){
+      if(a === b || fighters[b].hp <= 0) continue;
+      const pm = pickMove(fighters[a], fighters[b]);
+      if(pm.mult >= 2) sup.push({a,b,m:pm.m,mult:pm.mult});
+      else if(pm.mult <= 0.75) weak.push({a,b,m:pm.m,mult:pm.mult});
+    }
+  }
+  sup.sort((x,y)=> y.mult - x.mult);
+  const chip = (it, cls) => {
+    const A = players[it.a], B = players[it.b];
+    const ico = (typeof tiInfo === 'function' && tiInfo(it.m)) ? tiInfo(it.m).icon : '';
+    return `<div class="mu ${cls}"><span>${PLAYER_META[it.a].emoji}${A.name}</span>`
+      + `<span class="tir">${ico}${typeCn(it.m)}</span><span class="arr">➜</span>`
+      + `<span>${PLAYER_META[it.b].emoji}${B.name}</span>`
+      + `<span class="x">${cls === 'sup' ? '💥×' + (it.mult % 1 ? it.mult : it.mult + '') : '⚠️×' + it.mult}</span></div>`;
+  };
+  if(fighters.filter(f => f.hp > 0).length < 2){ box.innerHTML = ''; return; }   // 只剩 1 张就收起
+  let html = '';
+  if(sup.length) html += sup.map(it => chip(it, 'sup')).join('');
+  if(weak.length) html += weak.map(it => chip(it, 'weak')).join('');
+  if(!sup.length && !weak.length) html = '<div class="mu neutral">本轮三个属性互相不克制（都是 ×1）</div>';
+  box.innerHTML = html;
 }
 
 function renderScore(bump){
@@ -1257,6 +1331,28 @@ async function doAttack(att, tgt){
   await sleep(180);
 }
 
+/* 觉醒爆发：金光闪屏 + 一圈火花 + 震屏 */
+function burstFX(el){
+  const {x,y} = stagePos(el);
+  const flash = $('#flash');
+  flash.style.setProperty('--fx', x+'px');
+  flash.style.setProperty('--fy', y+'px');
+  flash.classList.remove('show'); void flash.offsetWidth; flash.classList.add('show');
+  const layer = $('#fxlayer');
+  for(let i=0;i<20;i++){
+    const sp = document.createElement('div');
+    sp.className = 'spark';
+    const ang = (i/20)*Math.PI*2 + Math.random()*0.3, dist = 70 + Math.random()*95;
+    sp.style.left = x+'px'; sp.style.top = y+'px';
+    sp.style.setProperty('--dx', (Math.cos(ang)*dist)+'px');
+    sp.style.setProperty('--dy', (Math.sin(ang)*dist)+'px');
+    sp.style.animationDelay = Math.floor(Math.random()*80)+'ms';
+    layer.appendChild(sp);
+    setTimeout(()=>sp.remove(), 900);
+  }
+  shakeArena();
+}
+
 function floatText(el, text, kind){
   const layer = $('#fxlayer');
   const big = (kind === 'miss' || kind === 'critTag');
@@ -1291,6 +1387,7 @@ async function doKO(f){
   el.style.animationDelay = '';
   el.classList.add('dead');
   el.classList.remove('danger','dim','spot');
+  try{ renderMatchup(); }catch(e){}
   banner('K.O.!', true);
   sfxKO();
   const ar = $('#arena');
@@ -1306,29 +1403,59 @@ async function runBattleRound(){
   sfxBanner();
   try{ fieldAmbience(round); comboBreak(); clearSpotlight(); }catch(e){}
   await sleep(820);
+  // 🔥 开局亮出克制关系：克制条脉冲 + 最大克制关系上大字
+  window.__muBest = null;
+  (() => {
+    const box = $('#matchup');
+    if(box && box.textContent.trim()){
+      box.classList.remove('pulse'); void box.offsetWidth; box.classList.add('pulse');
+    }
+    let best = null;
+    for(let a=0;a<3;a++) for(let b=0;b<3;b++){
+      if(a === b) continue;
+      const pm = pickMove(fighters[a], fighters[b]);
+      if(pm.mult >= 2 && (!best || pm.mult > best.mult)) best = {a, b, m: pm.m, mult: pm.mult};
+    }
+    if(best){
+      window.__muBest = best;
+    }
+  })();
+  if(window.__muBest){
+    const b = window.__muBest;
+    banner(`💥 ${players[b.a].name} 克 ${players[b.b].name} ×${b.mult}`);
+    try{ sfxSuper(); }catch(e){}
+    await sleep(1150);
+  }
   // ⚡ 逆袭觉醒：弱卡以弱打强的机会
   const awakeList = fighters.filter(f => f.weak && Math.random() < UPSET_CHANCE);
   if(awakeList.length){
-    banner('⚡ 逆袭觉醒！');
+    const who = awakeList.map(f=>players[f.i].name).join(' · ');
+    banner(`⚡ ${who} 逆袭觉醒！`);
+    sweep(160, 900, .5, 'sawtooth', .05);
+    const maxAtk = Math.max(...fighters.map(f=>f.atk));
+    const maxHp  = Math.max(...fighters.map(f=>f.hpMax));
     awakeList.forEach((f, k)=>{
       setTimeout(()=>{
-        f.atk   = Math.round(f.atk * UPSET_MULT);
-        f.hpMax = Math.round(f.hpMax * UPSET_MULT);
-        f.hp    = f.hpMax;
+        f.atk   = Math.max(Math.round(f.atk * UPSET_MULT), Math.round(maxAtk * UPSET_FLOOR));
+        const nh = Math.max(Math.round(f.hpMax * UPSET_MULT), Math.round(maxHp * UPSET_FLOOR));
+        f.hpMax = nh; f.hp = nh;
         f.dodge = Math.min(0.35, f.dodge + 0.10);
         f.crit  = Math.min(0.30, f.crit + 0.05);
         f.awake = true;
         f.undo  = true;
-        const el = $('#f'+f.i); if(el) el.classList.add('awake','awakeAura');
+        const el = $('#f'+f.i); if(el) el.classList.add('awake');
         const ab = $('#ab'+f.i); if(ab) ab.style.display = '';
         const fl = $('#fl'+f.i);
-        if(fl) fl.innerHTML = `闪避 ${Math.round(f.dodge*100)}% · 暴击 ${Math.round(f.crit*100)}% · <b class="up">⚡觉醒 ×${UPSET_MULT} · 不屈</b>`;
+        if(fl) fl.innerHTML = `闪避 ${Math.round(f.dodge*100)}% · 暴击 ${Math.round(f.crit*100)}% · <b class="up">⚡觉醒 · 不屈</b>`;
+        const fsEl = el && el.querySelector('.fstat');
+        if(fsEl) fsEl.textContent = `攻 ${f.atk} · 防 ${f.def} · 速 ${f.spe} · HP ${f.hpMax}`;
         applyHp(f);
-        sfxAwaken();
-        try{ if(evoDataFor(f.card)) playEvolution(f); }catch(e){}
-      }, k*220);
+        // 觉醒爆发：金光闪屏 + 震屏 + 火花
+        if(el) burstFX(el);
+        try{ sfxAwaken(); }catch(e){}
+      }, k*240);
     });
-    await sleep(awakeList.some(f => evoDataFor(f.card)) ? 2150 : 1250);
+    await sleep(1300);
   }
   const order = [...fighters].sort((a,b)=> b.spe - a.spe);
   let ptr = 0, guard = 0;
