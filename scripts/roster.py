@@ -123,6 +123,28 @@ def set_keep(roster, cards, player, cid, note=None):
         roster['players'][player]['note'] = note
 
 
+def cmd_own(args, cards, roster):
+    """记某个人手上有哪些卡（照片认出来的整份清单）"""
+    who = canon_player(args.player)
+    ids = []
+    missing = []
+    for ref in args.cards:
+        c = resolve_card(ref, cards)
+        if c:
+            ids.append(c['id'])
+        else:
+            missing.append(ref)
+    today = datetime.date.today().isoformat()
+    roster['players'].setdefault(who, {'keep': None, 'since': None})
+    roster['players'][who]['own'] = ids
+    roster['players'][who]['ownSince'] = today
+    save_roster(roster)
+    print(f'{who} 记了 {len(ids)} 张：' + '、'.join(card_label(cards, i) for i in ids))
+    if missing:
+        print(f'⚠️ 没认出来的：{missing}')
+    return 0
+
+
 def cmd_keep(args, cards, roster):
     who = canon_player(args.player)
     c = resolve_card(args.card, cards)
@@ -172,6 +194,7 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
 
     p1 = sub.add_parser('identify'); p1.add_argument('photos', nargs='+'); p1.add_argument('--keep')
+    p1b = sub.add_parser('own'); p1b.add_argument('player'); p1b.add_argument('cards', nargs='+')
     p2 = sub.add_parser('keep'); p2.add_argument('player'); p2.add_argument('card'); p2.add_argument('--note')
     p3 = sub.add_parser('clear'); p3.add_argument('player')
     p4 = sub.add_parser('session'); p4.add_argument('date', nargs='?'); p4.add_argument('--podium'); p4.add_argument('--note')
@@ -180,7 +203,7 @@ def main():
     a = ap.parse_args()
     cards = load_cards()
     roster = load_roster()
-    fn = {'identify': cmd_identify, 'keep': cmd_keep, 'clear': cmd_clear, 'session': cmd_session, 'list': cmd_list}[a.cmd]
+    fn = {'identify': cmd_identify, 'own': cmd_own, 'keep': cmd_keep, 'clear': cmd_clear, 'session': cmd_session, 'list': cmd_list}[a.cmd]
     rc = fn(a, cards, roster)
     sys.exit(rc or 0)
 
