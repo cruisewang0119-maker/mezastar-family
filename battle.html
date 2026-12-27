@@ -311,6 +311,66 @@
   .tienote b{color:var(--gold)}
   a.back{display:inline-block;margin-top:16px;color:var(--gold);text-decoration:none;font-size:14px}
   .hint{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.7}
+  /* ===== 沉浸感增强（2026-12-26）：聚光 / 属性弹 / 冲击圈 / 克制链 / 连击 / 危险 / 氛围粒子 ===== */
+  .fighter.dim{filter:brightness(.5) saturate(.55);transition:filter .2s}
+  .fighter.spot{box-shadow:0 0 0 3px rgba(255,212,81,.8),0 0 62px rgba(255,212,81,.45);z-index:8}
+  .fighter .hpbar{position:relative}
+  .fighter .hpbar>i{position:relative;z-index:2}
+  .fighter .hpbar>i.ghost{position:absolute;left:0;top:0;height:100%;width:100%;z-index:1;
+    background:linear-gradient(90deg,#ff2f5e,#ff8a4c);opacity:.62;border-radius:99px;
+    transition:width .85s cubic-bezier(.2,.7,.3,1) .22s}
+  .fighter.danger{box-shadow:0 0 0 2px rgba(255,60,60,.85),0 0 34px rgba(255,40,40,.5);
+    animation:dangerPulse 1.1s ease-in-out infinite}
+  .fighter.danger .fname::after{content:' ⚠危险';color:#ff5c5c;font-size:12px}
+  @keyframes dangerPulse{0%,100%{box-shadow:0 0 0 2px rgba(255,60,60,.55),0 0 20px rgba(255,40,40,.35)}
+    50%{box-shadow:0 0 0 3px rgba(255,60,60,.95),0 0 46px rgba(255,40,40,.7)}}
+  .proj{position:absolute;line-height:1;z-index:13;pointer-events:none;transform:translate(-50%,-50%);
+    filter:drop-shadow(0 0 14px currentColor);transition:left .3s cubic-bezier(.45,0,.85,.6),top .3s cubic-bezier(.45,0,.85,.6),transform .3s}
+  .projTrail{position:absolute;width:16px;height:16px;border-radius:99px;z-index:12;pointer-events:none;
+    background:radial-gradient(circle,#fff 0%,currentColor 55%,transparent 72%);opacity:.9;
+    animation:projTrail .34s linear forwards}
+  @keyframes projTrail{to{opacity:0;transform:scale(.15)}}
+  .ring{position:absolute;border-radius:50%;border:3px solid currentColor;pointer-events:none;z-index:12;
+    transform:translate(-50%,-50%) scale(.2);opacity:.95;animation:ringOut .55s cubic-bezier(.1,.8,.3,1) forwards}
+  @keyframes ringOut{to{transform:translate(-50%,-50%) scale(3.2);opacity:0}}
+  .clash{position:absolute;display:flex;align-items:center;gap:5px;z-index:14;pointer-events:none;
+    padding:4px 10px;border-radius:999px;background:rgba(8,12,38,.9);border:1px solid rgba(255,255,255,.28);
+    font-size:13px;font-weight:900;color:#fff;white-space:nowrap;transform:translate(-50%,-50%);
+    animation:clashIn .18s ease-out}
+  .clash .cb{font-size:12px;color:#ffd451}
+  .clash.up{border-color:#ff9f43;box-shadow:0 0 26px rgba(255,159,28,.65)}
+  .clash.down{opacity:.8}
+  @keyframes clashIn{from{transform:translate(-50%,-50%) scale(.6);opacity:0}
+    to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  .combo{position:absolute;left:50%;z-index:15;pointer-events:none;white-space:nowrap;
+    font-size:clamp(22px,3.2vw,32px);font-weight:900;letter-spacing:1px;
+    background:linear-gradient(180deg,#fff,#ffd451 60%,#ff9f1c);-webkit-background-clip:text;background-clip:text;
+    color:transparent;filter:drop-shadow(0 0 16px rgba(255,180,40,.6));
+    animation:comboPop .45s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes comboPop{0%{transform:translateX(-50%) scale(.4) rotate(-7deg);opacity:0}
+    60%{transform:translateX(-50%) scale(1.22) rotate(2deg);opacity:1}
+    100%{transform:translateX(-50%) scale(1) rotate(0)}}
+  .fighter.awakeAura::before{content:'';position:absolute;inset:-8px;border-radius:24px;pointer-events:none;
+    background:radial-gradient(circle at 50% 45%,rgba(255,212,81,.4),transparent 70%);
+    animation:auraPulse 1.5s ease-in-out infinite}
+  @keyframes auraPulse{0%,100%{opacity:.5;transform:scale(.99)}50%{opacity:1;transform:scale(1.03)}}
+  .arena.slowmo .stage{transform:scale(1.035);transition:transform .28s ease}
+  .arena.slowmo{filter:contrast(1.07) saturate(1.12)}
+  .arena>.stage{position:relative;z-index:2}
+  #ambience{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;border-radius:20px}
+  #ambience i{position:absolute;display:block;will-change:transform}
+  #ambience.r1 i{width:11px;height:11px;border-radius:60% 0 60% 0;background:#7fd06a;opacity:.75;
+    animation-name:ambFall;animation-timing-function:linear;animation-iteration-count:infinite}
+  #ambience.r2 i{width:7px;height:7px;border-radius:99px;background:#ff8a3c;box-shadow:0 0 14px #ff5b1a;opacity:.9;
+    animation-name:ambRise;animation-timing-function:linear;animation-iteration-count:infinite}
+  #ambience.r3 i{width:10px;height:10px;border-radius:99px;border:2px solid rgba(140,230,255,.9);opacity:.85;
+    animation-name:ambBubble;animation-timing-function:linear;animation-iteration-count:infinite}
+  @keyframes ambFall{0%{transform:translate(0,-10%) rotate(0);opacity:0}
+    12%{opacity:.8}88%{opacity:.65}100%{transform:translate(70px,105vh) rotate(420deg);opacity:0}}
+  @keyframes ambRise{0%{transform:translate(0,0) scale(.6);opacity:0}
+    15%{opacity:.95}100%{transform:translate(-40px,-95vh) scale(1.1);opacity:0}}
+  @keyframes ambBubble{0%{transform:translate(0,0) scale(.7);opacity:0}
+    20%{opacity:.9}100%{transform:translate(30px,-95vh) scale(1.05);opacity:0}}
 </style>
 </head>
 <body>
@@ -1007,6 +1067,7 @@ function applyHp(f){
   if(wrap){ wrap.classList.toggle('mid', pct<=60 && pct>28); wrap.classList.toggle('low', pct<=28); }
   if(num) num.textContent = `HP ${Math.max(0,f.hp)} / ${f.hpMax}`;
   if(pct <= 28 && pct > 0) beep(880,.05,'square',.03);
+  try{ ghostHp(f, pct); dangerCheck(f, pct); }catch(e){}
 }
 
 function banner(text, ko){
@@ -1101,6 +1162,7 @@ async function doAttack(att, tgt){
   showMove(ael, chosen.mv || MOVE_NAMES[Math.floor(Math.random()*MOVE_NAMES.length)]);
   ael.classList.add('attack');
   sfxSkill(chosen.m);                       // 招式音效（按实际出的招式属性）
+  spotlight(att.i, tgt.i);                  // 聚光：出手者亮，其他人压暗
   // 蓄力后撤
   ael.style.transition = 'transform .2s ease-out';
   ael.style.transform = `translateX(${-dir*16}px) scale(1.06) rotate(${-dir*3}deg)`;
@@ -1119,6 +1181,8 @@ async function doAttack(att, tgt){
     ael.style.transition = 'transform .24s cubic-bezier(.2,.9,.3,1)';
     ael.style.transform = '';
     ael.classList.remove('attack');
+    comboBreak();
+    clearSpotlight();
     await sleep(180);
     return;
   }
@@ -1138,6 +1202,13 @@ async function doAttack(att, tgt){
     sfxUndo();
   }
   hitFX(tel, dmg, crit || tgt.hp <= 0, crit);
+  // 沉浸感：属性弹飞过去 + 克制链条 + 连击 + 暴击慢动作
+  try{
+    shootMove(ael, tel, chosen.m, mult);
+    clashChain(tel, chosen.m, tgt, mult);
+    comboBump(att.i, tgt.i);
+    if(crit) slowMo(420);
+  }catch(e){}
   tel.classList.add('hit');
   if(crit){
     floatText(tel, '暴击！', 'critTag');
@@ -1153,6 +1224,7 @@ async function doAttack(att, tgt){
   ael.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1)';
   ael.style.transform = '';
   ael.classList.remove('attack');
+  clearSpotlight();
   await sleep(180);
 }
 
@@ -1189,8 +1261,11 @@ async function doKO(f){
   el.style.transform = '';
   el.style.animationDelay = '';
   el.classList.add('dead');
+  el.classList.remove('danger','dim','spot');
   banner('K.O.!', true);
   sfxKO();
+  const ar = $('#arena');
+  if(ar){ ar.classList.add('kofreeze'); setTimeout(()=>ar.classList.remove('kofreeze'), 900); }
   await sleep(700);
 }
 
@@ -1200,6 +1275,7 @@ async function runBattleRound(){
   $('#battleBtn').disabled = true;
   banner(`第 ${round} 轮 · 开打！`);
   sfxBanner();
+  try{ fieldAmbience(round); comboBreak(); clearSpotlight(); }catch(e){}
   await sleep(820);
   // ⚡ 逆袭觉醒：弱卡以弱打强的机会
   const awakeList = fighters.filter(f => f.weak && Math.random() < UPSET_CHANCE);
@@ -1214,7 +1290,7 @@ async function runBattleRound(){
         f.crit  = Math.min(0.30, f.crit + 0.05);
         f.awake = true;
         f.undo  = true;
-        const el = $('#f'+f.i); if(el) el.classList.add('awake');
+        const el = $('#f'+f.i); if(el) el.classList.add('awake','awakeAura');
         const ab = $('#ab'+f.i); if(ab) ab.style.display = '';
         const fl = $('#fl'+f.i);
         if(fl) fl.innerHTML = `闪避 ${Math.round(f.dodge*100)}% · 暴击 ${Math.round(f.crit*100)}% · <b class="up">⚡觉醒 ×${UPSET_MULT} · 不屈</b>`;
@@ -1302,6 +1378,145 @@ function finish(){
   winFanfare();
   // 清掉 _used 标记
   players.forEach(p=>p.cards.forEach(c=>delete c._used));
+}
+
+/* ===== 沉浸感增强（2026-12-26）：纯增量特效，不动伤害公式与赛制 ===== */
+const EFF = { combo:{att:-1, tgt:-1, n:0}, amb:null };
+
+/* 聚光：出手者亮，其他人压暗（让娃一眼看出谁在打） */
+function spotlight(attI, tgtI){
+  document.querySelectorAll('.fighter').forEach(el=>{
+    const i = +el.id.slice(1);
+    el.classList.toggle('spot', i === attI);
+    el.classList.toggle('dim', i !== attI && i !== tgtI);
+  });
+}
+function clearSpotlight(){
+  document.querySelectorAll('.fighter').forEach(el=>el.classList.remove('spot','dim'));
+}
+
+/* 血条延迟条：红色残影慢一拍追上来，能看出「刚掉了多少」 */
+function ghostHp(f, pct){
+  const wrap = $('#hb'+f.i); if(!wrap) return;
+  let g = wrap.querySelector('i.ghost');
+  if(!g){ g = document.createElement('i'); g.className = 'ghost'; wrap.insertBefore(g, wrap.firstChild); }
+  g.style.width = pct + '%';
+}
+
+/* 低血危险：卡面泛红 + 心跳脉动 + 「⚠危险」 */
+function dangerCheck(f, pct){
+  const el = $('#f'+f.i); if(!el) return;
+  const on = pct <= 25 && pct > 0 && !el.classList.contains('dead');
+  if(on === el.classList.contains('danger')) return;
+  el.classList.toggle('danger', on);
+  if(on) heartBeat();
+}
+function heartBeat(){
+  if(typeof MUTED !== 'undefined' && MUTED) return;
+  tone(120,.10,'sine',.055,0); tone(104,.12,'sine',.05,.16);
+}
+
+/* 招式属性弹：从出手卡飞向目标，带拖尾 + 落点冲击圈 */
+function shootMove(ael, tel, typeKey, mult){
+  const layer = $('#fxlayer'); if(!layer) return;
+  const info = (typeof tiInfo === 'function') ? tiInfo(typeKey) : {icon:'💥'};
+  const col  = (typeof tiColor === 'function') ? tiColor(typeKey) : '#ffd451';
+  const pa = stagePos(ael), pb = stagePos(tel);
+  const size = 34 + Math.min(4, Math.max(1, mult)) * 8;
+  const p = document.createElement('div');
+  p.className = 'proj'; p.textContent = info.icon || '💥';
+  p.style.cssText = `left:${pa.x}px;top:${pa.y}px;color:${col};font-size:${size}px`;
+  layer.appendChild(p);
+  requestAnimationFrame(()=>{
+    p.style.left = pb.x + 'px'; p.style.top = pb.y + 'px';
+    p.style.transform = 'translate(-50%,-50%) scale(1.55) rotate(28deg)';
+  });
+  for(let k=0;k<5;k++){
+    setTimeout(()=>{
+      const t = document.createElement('div');
+      t.className = 'projTrail'; t.style.color = col;
+      const f = k/5;
+      t.style.left = (pa.x + (pb.x - pa.x)*f - 8) + 'px';
+      t.style.top  = (pa.y + (pb.y - pa.y)*f - 8) + 'px';
+      layer.appendChild(t); setTimeout(()=>t.remove(), 360);
+    }, k*48);
+  }
+  setTimeout(()=>{
+    p.remove();
+    const ring = document.createElement('div');
+    ring.className = 'ring'; ring.style.color = col;
+    ring.style.left = pb.x + 'px'; ring.style.top = pb.y + 'px';
+    ring.style.width = ring.style.height = (36 + Math.min(4,mult)*12) + 'px';
+    layer.appendChild(ring);
+    setTimeout(()=>ring.remove(), 640);
+  }, 300);
+}
+
+/* 克制链条：「💧水 打 🔥火 ×2」——把为什么疼讲在画面上 */
+function clashChain(tel, moveType, tgt, mult){
+  const layer = $('#fxlayer'); if(!layer) return;
+  const pb = stagePos(tel);
+  const d = document.createElement('div');
+  d.className = 'clash' + (mult >= 2 ? ' up' : (mult <= 0.5 ? ' down' : ''));
+  let mi = '', dt = '';
+  try{
+    mi = tiChip(moveType, 'sm');
+    if(tgt.ptypes && tgt.ptypes.length) dt = tiChip(tgt.ptypes[0], 'sm');
+  }catch(e){ mi = moveType || ''; }
+  const label = (mult >= 2 || mult <= 0.5) ? `×${mult}` : '×1';
+  d.innerHTML = `${mi}<span class="cb">打</span>${dt}<span class="cb">${label}</span>`;
+  d.style.left = pb.x + 'px';
+  d.style.top  = (pb.y - 78) + 'px';
+  layer.appendChild(d);
+  setTimeout(()=>d.remove(), 1150);
+}
+
+/* 连击：同一张卡连续打同一个目标，叠「连击 ×N」 */
+function comboBump(attI, tgtI){
+  const st = EFF.combo;
+  if(st.att === attI && st.tgt === tgtI) st.n++;
+  else { st.att = attI; st.tgt = tgtI; st.n = 1; }
+  if(st.n >= 2) showCombo(st.n);
+  return st.n;
+}
+function comboBreak(){ EFF.combo = {att:-1, tgt:-1, n:0}; }
+function showCombo(n){
+  const layer = $('#fxlayer'); if(!layer) return;
+  const old = layer.querySelector('.combo'); if(old) old.remove();
+  const d = document.createElement('div');
+  d.className = 'combo'; d.textContent = `连击 ×${n}`;
+  d.style.top = '4px';
+  layer.appendChild(d);
+  setTimeout(()=>d.remove(), 950);
+}
+
+/* 慢动作（暴击时短暂拉一下镜头感） */
+function slowMo(ms){
+  const a = $('#arena'); if(!a) return;
+  a.classList.add('slowmo');
+  setTimeout(()=>a.classList.remove('slowmo'), ms || 420);
+}
+
+/* 场地氛围：一轮一景（1 森林落叶 / 2 火山火星 / 3 海底气泡） */
+function fieldAmbience(round){
+  const arena = $('#arena'); if(!arena) return;
+  if(!EFF.amb){
+    EFF.amb = document.createElement('div');
+    EFF.amb.id = 'ambience';
+    arena.insertBefore(EFF.amb, arena.firstChild);
+  }
+  const el = EFF.amb, kind = ((round - 1) % 3) + 1;
+  el.className = 'r' + kind;
+  el.innerHTML = '';
+  for(let k=0;k<16;k++){
+    const s = document.createElement('i');
+    s.style.left = (Math.random()*100).toFixed(1) + '%';
+    if(kind === 1) s.style.top = '-6%'; else s.style.bottom = '-4%';
+    const dur = 6 + Math.random()*6;
+    s.style.animationDuration = dur.toFixed(2) + 's';
+    s.style.animationDelay = (-Math.random()*dur).toFixed(2) + 's';
+    el.appendChild(s);
+  }
 }
 
 $('#againBtn').onclick = ()=>{ players.forEach(p=>p.cards.forEach(c=>delete c._used)); startBattle(); };
