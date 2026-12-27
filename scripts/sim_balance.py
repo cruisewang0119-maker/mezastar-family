@@ -4,7 +4,7 @@
 复刻 battle.html 的规则：
   combatStats: atk=max(atk,spa), def=max(def,spd), dodge=min(.18,.04+spe/1500), crit=min(.20,.05+atk/1600)
   calcDamage : 0.44*atk*(300/(300+def))*(0.92+rand*0.16)，最低 6
-  暴击 ×1.6；出手顺序按速度降序轮转；目标在其余存活者中随机；每轮最多 18 次出手
+  暴击 ×1.6；出手顺序按速度降序轮转；目标在其余存活者中随机；每轮最多 24 次出手
   结算：活着的按剩余血量排，都倒下则后倒的排前；本轮得分 3/2/1 分
 """
 import json, os, random, statistics, argparse
@@ -35,7 +35,7 @@ def type_mult(mtype, ptypes, chart):
 def power(f):
     return f['atk'] * (300 / (300 + 100.0)) * 0.44 * f['hp'] / 100
 
-def one_round(d_list, K=0.44, GUARD=18, chart=None, use_types=True):
+def one_round(d_list, K=0.44, GUARD=24, chart=None, use_types=True):
     fs = [{**d, 'hp': d['hp'], 'hpMax': d['hp'], 'i': i} for i, d in enumerate(d_list)]
     order = sorted(fs, key=lambda f: -f['spe'])
     ptr = 0; attacks = 0; dodges = 0; crits = 0; supers = 0; weaks = 0
@@ -130,7 +130,7 @@ def main():
                 used[i].append(id(pick)); picks.append(pick)
             ranked, atk_n, dod, crit, sup, wk = one_round(picks, K=a.k, chart=chart)
             total_rounds += 1
-            if atk_n >= 18: rounds_by_timeout += 1
+            if atk_n >= 24: rounds_by_timeout += 1
             attacks_all.append(atk_n); dod_all.append(dod); crit_all.append(crit)
             super_all.append(sup); weak_all.append(wk)
             for idx, f in enumerate(ranked):
@@ -144,7 +144,7 @@ def main():
     n = len(attacks_all)
     print(f'\n单轮交锋次数  均值 {statistics.mean(attacks_all):.1f}  中位 {statistics.median(attacks_all):.0f}  '
           f'p90 {sorted(attacks_all)[int(n*0.9)]}  最大 {max(attacks_all)}')
-    print(f'打满 18 手（判血量）的轮次占比 {rounds_by_timeout/total_rounds*100:.1f}%')
+    print(f'打满 24 手（判血量）的轮次占比 {rounds_by_timeout/total_rounds*100:.1f}%')
     print(f'闪避触发率 {sum(dod_all)/sum(attacks_all)*100:.1f}%  ·  暴击触发率 {sum(crit_all)/sum(attacks_all)*100:.1f}%'
           f'  ·  效果絕佳 {sum(super_all)/sum(attacks_all)*100:.1f}%  ·  效果不理想 {sum(weak_all)/sum(attacks_all)*100:.1f}%')
     print(f'→ 平均每轮：闪避 {sum(dod_all)/n:.1f} 次、暴击 {sum(crit_all)/n:.1f} 次、'
