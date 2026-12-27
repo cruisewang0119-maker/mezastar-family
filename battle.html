@@ -371,6 +371,34 @@
     15%{opacity:.95}100%{transform:translate(-40px,-95vh) scale(1.1);opacity:0}}
   @keyframes ambBubble{0%{transform:translate(0,0) scale(.7);opacity:0}
     20%{opacity:.9}100%{transform:translate(30px,-95vh) scale(1.05);opacity:0}}
+  /* ===== 进化动画（逆袭觉醒 → A 卡进化成 B 卡） ===== */
+  .fighter.evolving{z-index:24}
+  .fighter.evolving .cardbox{position:relative}
+  .fighter.evolving .cardbox img{animation:evoShine 1.05s ease-in-out}
+  @keyframes evoShine{
+    0%{filter:none;transform:scale(1)}
+    24%{filter:brightness(5) saturate(0) blur(2px);transform:scale(1.06)}
+    46%{filter:brightness(10) saturate(0) blur(5px) invert(1);transform:scale(1.14)}
+    72%{filter:brightness(3) saturate(.65);transform:scale(1.05)}
+    100%{filter:none;transform:scale(1)}}
+  .evoGlow{position:absolute;inset:-14%;border-radius:28px;z-index:21;pointer-events:none;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.96),rgba(255,212,81,.5) 34%,transparent 72%);
+    opacity:0;animation:evoGlow 1.05s ease-out forwards}
+  @keyframes evoGlow{0%{opacity:0;transform:scale(.5)}16%{opacity:1;transform:scale(1)}
+    62%{opacity:.85}100%{opacity:0;transform:scale(1.4)}}
+  .evoFlashBar{position:absolute;left:-28%;top:50%;width:156%;height:7px;border-radius:99px;z-index:22;
+    background:linear-gradient(90deg,transparent,#fff 45%,#fff 55%,transparent);pointer-events:none;
+    transform:translateY(-50%) scaleX(.1);animation:evoBar .68s cubic-bezier(.2,.9,.2,1) forwards}
+  @keyframes evoBar{0%{transform:translateY(-50%) scaleX(.1);opacity:0}
+    35%{opacity:1;transform:translateY(-50%) scaleX(1)}
+    100%{opacity:0;transform:translateY(-50%) scaleX(1.06)}}
+  .evoTag{position:absolute;left:50%;top:-24px;transform:translateX(-50%);z-index:25;
+    font-size:14.5px;font-weight:900;color:#2a1c00;white-space:nowrap;
+    background:linear-gradient(180deg,#fff,#ffd451 68%,#ff9f1c);
+    padding:3px 12px;border-radius:999px;box-shadow:0 5px 18px rgba(255,180,40,.6);
+    animation:evoTagIn .34s cubic-bezier(.2,1.7,.4,1)}
+  @keyframes evoTagIn{from{transform:translateX(-50%) scale(.4);opacity:0}
+    to{transform:translateX(-50%) scale(1);opacity:1}}
 </style>
 </head>
 <body>
@@ -470,6 +498,7 @@
 <script src="data/types.js"></script>
 <script src="data/typechart.js"></script>
 <script src="data/typeinfo.js"></script>
+<script src="data/evolutions.js"></script>
 <script>
 /* ---------- 星空 ---------- */
 (function(){
@@ -1296,9 +1325,10 @@ async function runBattleRound(){
         if(fl) fl.innerHTML = `闪避 ${Math.round(f.dodge*100)}% · 暴击 ${Math.round(f.crit*100)}% · <b class="up">⚡觉醒 ×${UPSET_MULT} · 不屈</b>`;
         applyHp(f);
         sfxAwaken();
+        try{ if(evoDataFor(f.card)) playEvolution(f); }catch(e){}
       }, k*220);
     });
-    await sleep(1250);
+    await sleep(awakeList.some(f => evoDataFor(f.card)) ? 2150 : 1250);
   }
   const order = [...fighters].sort((a,b)=> b.spe - a.spe);
   let ptr = 0, guard = 0;
@@ -1517,6 +1547,38 @@ function fieldAmbience(round){
     s.style.animationDelay = (-Math.random()*dur).toFixed(2) + 's';
     el.appendChild(s);
   }
+}
+
+/* ===== 逆袭觉醒的「进化动画」：弱卡 A 现场进化成卡池里它的进化形 B ===== */
+function evoDataFor(card){
+  try{ return (card && window.MEZEVO && window.MEZEVO[card.id]) || null; }catch(e){ return null; }
+}
+async function playEvolution(f){
+  const el = $('#f'+f.i), evo = evoDataFor(f.card);
+  if(!el || !evo) return false;
+  const target = CARDS.find(c => c.id === evo.to);
+  const box = el.querySelector('.cardbox'), img = box && box.querySelector('img');
+  if(!target || !box || !img) return false;
+  el.classList.add('evolving');
+  const glow = document.createElement('div'); glow.className = 'evoGlow'; box.appendChild(glow);
+  const bar  = document.createElement('div'); bar.className = 'evoFlashBar'; box.appendChild(bar);
+  await sleep(300);
+  img.style.transition = 'opacity .16s linear';
+  img.style.opacity = '0.05';                      // 白剪影瞬间
+  await sleep(170);
+  img.src = target.thumb || target.full;           // 换成进化形卡图
+  img.style.opacity = '1';
+  await sleep(280);
+  glow.remove(); bar.remove();
+  const fmon = el.querySelector('.fmon');
+  if(fmon) fmon.textContent = `${target.name} · ${evo.en || ''} · ⚡已进化`;
+  const tag = document.createElement('div');
+  tag.className = 'evoTag';
+  tag.textContent = `⚡ 进化！${f.card.name} → ${target.name}`;
+  el.appendChild(tag);
+  setTimeout(()=>tag.remove(), 2400);
+  el.classList.remove('evolving');
+  return true;
 }
 
 $('#againBtn').onclick = ()=>{ players.forEach(p=>p.cards.forEach(c=>delete c._used)); startBattle(); };
